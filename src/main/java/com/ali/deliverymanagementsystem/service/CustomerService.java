@@ -1,0 +1,132 @@
+package com.ali.deliverymanagementsystem.service;
+
+import com.ali.deliverymanagementsystem.dto.*;
+import com.ali.deliverymanagementsystem.repository.CustomerRepository;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.util.List;
+
+@Service
+public class CustomerService {
+
+    private final CustomerRepository customerRepository;
+
+    public CustomerService(CustomerRepository customerRepository) {
+        this.customerRepository = customerRepository;
+    }
+
+    public int loginCustomer(CustomerLoginDTO request) {
+
+        return customerRepository.loginCustomer(
+                request.getUsername(),
+                request.getPassword()
+        );
+    }
+
+    public CustomerProfileDTO getCustomerProfile(Integer customerId) {
+
+        return customerRepository.getCustomerProfile(customerId);
+    }
+
+    public List<CustomerAddressDTO> getCustomerAddresses(Integer customerId) {
+
+        return customerRepository.getCustomerAddresses(customerId);
+    }
+
+    public int addCustomerAddress(Integer customerId, AddAddressDTO request) {
+
+        return customerRepository.addCustomerAddress(
+                customerId,
+                request.getDescription(),
+                request.getZoneId()
+        );
+    }
+
+    public int changeActiveAddress(Integer customerId, Integer addressId) {
+        return customerRepository.changeActiveAddress(customerId, addressId);
+    }
+
+    public int updateDeleteAddress(
+            Integer customerId,
+            Integer addressId,
+            UpdateDeleteAddressDTO request) {
+
+        return customerRepository.updateDeleteAddress(
+                customerId,
+                addressId,
+                request.getDescription(),
+                request.getZoneId(),
+                request.getAction()
+        );
+    }
+
+    public int addCard(Integer customerId, AddCardDTO request) {
+
+        return customerRepository.addCard(customerId, request);
+    }
+
+    public List<CustomerCardDTO> getCustomerCards(Integer customerId) {
+
+        return customerRepository.getCustomerCards(customerId);
+    }
+
+    public int createCart(Integer customerId) {
+
+        return customerRepository.createCart(customerId);
+    }
+
+    public Integer getActiveCart(Integer customerId) {
+
+        return customerRepository.getActiveCart(customerId);
+    }
+
+    public int addToCart(Integer cartId, AddToCartDTO request) {
+
+        return customerRepository.addToCart(cartId, request);
+    }
+
+    public int removeFromCart(Integer cartId, Integer productId) {
+
+        return customerRepository.removeFromCart(cartId, productId);
+    }
+
+    public List<CartItemDTO> getCartItems(Integer cartId) {
+
+        return customerRepository.getCartItems(cartId);
+    }
+
+    public List<CustomerVoucherDTO> getCustomerVouchers(Integer customerId) {
+
+        return customerRepository.getCustomerVouchers(customerId);
+    }
+
+    public BigDecimal calculateVoucherDiscount(
+            CalculateVoucherDTO request) {
+
+        return customerRepository.calculateVoucherDiscount(
+                request.getVoucherId(),
+                request.getOrderSubtotal()
+        );
+    }
+
+    public int checkoutCart(Integer cartId, CheckoutDTO request) {
+
+        return customerRepository.checkoutCart(cartId, request);
+    }
+
+    public int registerCustomer(CustomerRegisterDTO request) {
+
+        return customerRepository.registerCustomer(
+                request.getFirstName(),
+                request.getMiddleName(),
+                request.getLastName(),
+                request.getUsername(),
+                request.getPassword(),
+                request.getEmail(),
+                request.getPhone(),
+                Date.valueOf(request.getDob())
+        );
+    }
+}
