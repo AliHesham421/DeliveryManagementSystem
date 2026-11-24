@@ -2,10 +2,12 @@ package com.ali.deliverymanagementsystem.controller;
 
 import com.ali.deliverymanagementsystem.dto.*;
 import com.ali.deliverymanagementsystem.service.CustomerService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +25,16 @@ public class CustomerController {
     public ResponseEntity<Map<String, Object>> registerCustomer(
             @RequestBody CustomerRegisterDTO request) {
 
+        if (request.getFirstName() == null || request.getFirstName().isBlank() || request.getFirstName().length() > 30
+                || request.getMiddleName() != null && request.getMiddleName().length() > 30
+                || request.getLastName() == null || request.getLastName().isBlank() || request.getLastName().length() > 30
+                || request.getUsername() == null || request.getUsername().isBlank() || request.getUsername().length() > 30
+                || request.getPassword() == null || request.getPassword().isBlank() || request.getPassword().length() > 30
+                || request.getEmail() == null || request.getEmail().length() > 100
+                || request.getPhone() == null || !request.getPhone().matches("\\d{11}")) {
+            return ResponseEntity.badRequest().body(Map.of("success", false,
+                    "message", "Check the required fields, maximum field lengths and 11-digit phone number."));
+        }
         int result = customerService.registerCustomer(request);
 
         if (result == 0) {
@@ -32,11 +44,32 @@ public class CustomerController {
             ));
         }
 
+        String message = switch (result) {
+            case -1 -> "Please check your information. Required fields, phone number or date of birth are invalid.";
+            case -2 -> "That username or email is already registered.";
+            default -> "Registration failed. Please check your information and try again.";
+        };
         return ResponseEntity.badRequest().body(Map.of(
                 "success", false,
-                "message", "Registration failed.",
+                "message", message,
                 "errorCode", result
         ));
+    }
+
+    @PutMapping("/{customerId}/password")
+    public ResponseEntity<Map<String, Object>> changePassword(
+            @PathVariable Integer customerId, @RequestBody ChangePasswordDTO request) {
+        if (request.getOldPassword() == null || request.getOldPassword().isBlank()
+                || request.getNewPassword() == null || request.getNewPassword().isBlank()
+                || request.getNewPassword().length() > 30
+                || request.getNewPasswordRepeat() == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false, "message", "Enter your current password and a new password of up to 30 characters."));
+        }
+        int result = customerService.changePassword(customerId, request);
+        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Password changed successfully."));
+        return ResponseEntity.badRequest().body(Map.of(
+                "success", false, "message", "The current password is incorrect, the new passwords do not match, or the new password is unchanged."));
     }
 
     @GetMapping("/{customerId}/profile")
@@ -47,6 +80,38 @@ public class CustomerController {
                 customerService.getCustomerProfile(customerId);
 
         return ResponseEntity.ok(profile);
+    }
+
+    @GetMapping("/{customerId}/account")
+    public ResponseEntity<CustomerAccountDTO> getCustomerAccount(@PathVariable Integer customerId) {
+        return ResponseEntity.ok(customerService.getCustomerAccount(customerId));
+    }
+
+    @PutMapping("/{customerId}/profile")
+    public ResponseEntity<Map<String, Object>> updateCustomerProfile(
+            @PathVariable Integer customerId, @RequestBody UpdateCustomerProfileDTO request) {
+        if (request.getFirstName() == null || request.getFirstName().isBlank() || request.getFirstName().length() > 30
+                || request.getMiddleName() != null && request.getMiddleName().length() > 30
+                || request.getLastName() == null || request.getLastName().isBlank() || request.getLastName().length() > 30
+                || request.getEmail() == null || request.getEmail().length() > 100
+                || !request.getEmail().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+                || request.getPhone() == null || !request.getPhone().matches("\\d{11}")
+                || request.getDob() != null && request.getDob().isAfter(LocalDate.now())) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Check the name lengths, email, 11-digit phone number and date of birth."));
+        }
+        int result = customerService.updateCustomerProfile(customerId, request);
+        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Profile updated successfully."));
+        return ResponseEntity.badRequest().body(Map.of("success", false, "message", result == -2 ? "That email is already used by another account." : "Customer account was not found."));
+    }
+
+    @GetMapping("/catalog/products")
+    public ResponseEntity<List<CatalogProductDTO>> getCatalogProducts() {
+        return ResponseEntity.ok(customerService.getCatalogProducts());
+    }
+
+    @GetMapping("/catalog/zones")
+    public ResponseEntity<List<ZoneDTO>> getZones() {
+        return ResponseEntity.ok(customerService.getZones());
     }
 
     @GetMapping("/{customerId}/addresses")
@@ -174,6 +239,15 @@ public class CustomerController {
         );
     }
 
+    @DeleteMapping("/{customerId}/cards/{cardId}")
+    public ResponseEntity<Map<String, Object>> deleteCard(
+            @PathVariable Integer customerId, @PathVariable Integer cardId) {
+        int result = customerService.deleteCard(customerId, cardId);
+        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Card deleted successfully."));
+        String message = result == -2 ? "This card is linked to a payment and cannot be deleted." : "Card was not found for this customer.";
+        return ResponseEntity.badRequest().body(Map.of("success", false, "message", message));
+    }
+
     @PostMapping("/{customerId}/cart")
     public ResponseEntity<Map<String, Object>> createCart(
             @PathVariable Integer customerId) {
@@ -249,6 +323,19 @@ public class CustomerController {
         ));
     }
 
+    @PutMapping("/{customerId}/cart/{cartId}/items/{productId}/quantity")
+    public ResponseEntity<Map<String, Object>> updateCartQuantity(
+            @PathVariable Integer customerId, @PathVariable Integer cartId,
+            @PathVariable Integer productId, @RequestBody Map<String, Integer> request) {
+        Integer quantity = request.get("quantity");
+        if (quantity == null || quantity < 1 || quantity > 10) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Quantity must be between 1 and 10."));
+        }
+        int result = customerService.updateCartQuantity(customerId, cartId, productId, quantity);
+        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Cart quantity updated."));
+        return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Cart item could not be updated. Check cart status, ownership, product availability and delivery zone."));
+    }
+
     @DeleteMapping("/cart/{cartId}/items/{productId}")
     public ResponseEntity<Map<String, Object>> removeFromCart(
             @PathVariable Integer cartId,
@@ -294,13 +381,13 @@ public class CustomerController {
         );
     }
 
-    @PostMapping("/vouchers/calculate")
+    @PostMapping("/{customerId}/vouchers/calculate")
     public ResponseEntity<Map<String, Object>> calculateVoucherDiscount(
-            @RequestBody CalculateVoucherDTO request) {
+            @PathVariable Integer customerId, @RequestBody CalculateVoucherDTO request) {
 
-        BigDecimal discount = customerService.calculateVoucherDiscount(request);
+        BigDecimal discount = customerService.calculateVoucherDiscount(customerId, request);
 
-        if (discount.compareTo(BigDecimal.ZERO) <= 0) {
+        if (discount.compareTo(BigDecimal.ZERO) < 0) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
                     "message", "Invalid voucher or order subtotal."
@@ -345,16 +432,25 @@ public class CustomerController {
         ));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, Object>> logoutCustomer(HttpSession session) {
+        session.invalidate();
+        return ResponseEntity.ok(Map.of("success", true, "message", "Logged out successfully."));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> loginCustomer(
-            @RequestBody CustomerLoginDTO request) {
+            @RequestBody CustomerLoginDTO request, HttpSession session) {
 
         int result = customerService.loginCustomer(request);
 
         if (result == 1) {
+            Integer customerId = customerService.getCustomerIdByUsername(request.getUsername());
+            session.setAttribute("customerId", customerId);
             return ResponseEntity.ok(Map.of(
                     "success", true,
-                    "message", "Login successful."
+                    "message", "Login successful.",
+                    "customerId", customerId
             ));
         }
 

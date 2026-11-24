@@ -3,6 +3,7 @@ package com.ali.deliverymanagementsystem.service;
 import com.ali.deliverymanagementsystem.dto.*;
 import com.ali.deliverymanagementsystem.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -23,6 +24,40 @@ public class CustomerService {
                 request.getUsername(),
                 request.getPassword()
         );
+    }
+
+    public Integer getCustomerIdByUsername(String username) {
+        return customerRepository.getCustomerIdByUsername(username);
+    }
+
+    public CustomerAccountDTO getCustomerAccount(Integer customerId) {
+        return customerRepository.getCustomerAccount(customerId);
+    }
+
+    @Transactional
+    public int updateCustomerProfile(Integer customerId, UpdateCustomerProfileDTO request) {
+        return customerRepository.updateCustomerProfile(customerId, request);
+    }
+
+    public List<ZoneDTO> getZones() {
+        return customerRepository.getZones();
+    }
+
+    public List<CatalogProductDTO> getCatalogProducts() {
+        return customerRepository.getCatalogProducts();
+    }
+
+    public int deleteCard(Integer customerId, Integer cardId) {
+        return customerRepository.deleteCard(customerId, cardId);
+    }
+
+    public int updateCartQuantity(Integer customerId, Integer cartId, Integer productId, Integer quantity) {
+        return customerRepository.updateCartQuantity(customerId, cartId, productId, quantity);
+    }
+
+    @Transactional
+    public int changePassword(Integer customerId, ChangePasswordDTO request) {
+        return customerRepository.changePassword(customerId, request);
     }
 
     public CustomerProfileDTO getCustomerProfile(Integer customerId) {
@@ -102,13 +137,9 @@ public class CustomerService {
         return customerRepository.getCustomerVouchers(customerId);
     }
 
-    public BigDecimal calculateVoucherDiscount(
-            CalculateVoucherDTO request) {
-
+    public BigDecimal calculateVoucherDiscount(Integer customerId, CalculateVoucherDTO request) {
         return customerRepository.calculateVoucherDiscount(
-                request.getVoucherId(),
-                request.getOrderSubtotal()
-        );
+                customerId, request.getVoucherId(), request.getOrderSubtotal());
     }
 
     public int checkoutCart(Integer cartId, CheckoutDTO request) {
