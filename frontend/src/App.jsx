@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import LoginPage from './pages/Login.jsx'
 import RegisterPage from './pages/Register.jsx'
+import CustomerOrdersArea from './pages/customer-orders/CustomerOrdersArea.jsx'
 import './App.css'
 
 async function apiRequest(url, options = {}) {
@@ -445,6 +446,8 @@ function App() {
   const navItems = [
     ['⌂', 'Home'], ['♙', 'My Profile'], ['♧', 'My Addresses'],
     ['▤', 'Payment Cards'], ['🛒', 'Shopping Cart'], ['◇', 'My Vouchers'], ['→', 'Checkout'],
+    // Member 5 pages (section 3.6)
+    ['⌕', 'Find Businesses'], ['♡', 'Favorites'], ['▦', 'My Orders'],
   ]
 
   function heading(title, description) {
@@ -588,6 +591,18 @@ function App() {
       case 'Shopping Cart': return renderCart()
       case 'My Vouchers': return renderVouchers()
       case 'Checkout': return renderCheckout()
+      case 'Find Businesses':
+      case 'Favorites':
+      case 'My Orders':
+        return <CustomerOrdersArea
+          key={activePage}
+          page={activePage}
+          customerId={customerId}
+          showNotice={showNotice}
+          showError={showError}
+          goToPage={setActivePage}
+          onSessionExpired={() => { localStorage.removeItem('customerId'); setCustomerId(0); navigate('/login') }}
+        />
       default: return renderHome()
     }
   }
