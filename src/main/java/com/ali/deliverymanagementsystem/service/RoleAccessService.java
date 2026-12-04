@@ -11,7 +11,7 @@ public class RoleAccessService {
         this.jdbc = jdbc;
     }
 
-    public record AdminIdentity(int adminId, String adminName, String role) {
+    public record AdminIdentity(int adminId, String adminName, String role, Integer zoneId, String zoneName) {
         public boolean canAccessReports() {
             return "Super Admin".equals(role);
         }
@@ -34,12 +34,12 @@ public class RoleAccessService {
 
     public AdminIdentity findActiveAdmin(int id) {
         return jdbc.query("""
-            SELECT p.admin_id, p.admin_name, p.role
+            SELECT p.admin_id, p.admin_name, p.role, p.zone_id, p.zone_name
             FROM dbo.h_AdminProfile(?) p
             JOIN dbo.Users u ON u.user_id = p.admin_id
             WHERE u.account_status = 'Active'
             """, (rs, n) -> new AdminIdentity(rs.getInt("admin_id"),
-                   rs.getString("admin_name"), rs.getString("role")), id)
+                   rs.getString("admin_name"), rs.getString("role"), rs.getObject("zone_id", Integer.class), rs.getString("zone_name")), id)
                 .stream().findFirst().orElse(null);
     }
 

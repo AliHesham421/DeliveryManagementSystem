@@ -14,6 +14,12 @@ This repository contains the Spring Boot backend and React customer interface fo
 - My Vouchers: view eligible vouchers and apply them at checkout
 - Checkout: Wallet, saved Card or Cash on Delivery
 
+## Admin portal
+
+Choose Admin on the sign-in screen. The home page shows your name and role, plus your assigned zone for Zone Admin accounts. Use the portal menu for pending approvals, business profiles, vouchers and the blacklist. Super Admins also have access to admin accounts, zone assignment and platform reports.
+
+The portal uses the governance procedures and helper views in `database-reference/MS3_Database_Solution.sql`. For a fresh setup, run that script and the matching course seed. If the database is named `LocalDeliveryMarketplace_Team_00`, set `SPRING_DATASOURCE_URL` in your IntelliJ run configuration to the connection string for that database.
+
 ## Run the backend
 
 1. Open the root folder in IntelliJ IDEA.

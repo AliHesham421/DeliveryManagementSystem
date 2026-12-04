@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import AdminReportsArea from '../admin-reports/AdminReportsArea.jsx'
+import AdminGovernanceArea from '../admin-governance/AdminGovernanceArea.jsx'
 import LoginPage from '../Login.jsx'
 import { roleRequest } from './roleAccessApi.js'
 import './RoleAccess.css'
@@ -51,10 +51,6 @@ export default function AdminAccess() {
             <button type="button" onClick={logout} disabled={busy}>{busy ? 'Signing out...' : 'Logout / Switch account'}</button>
         </div>
         {error && <p className="role-inline-error" role="alert">{error}</p>}
-        {account.canAccessReports ? <AdminReportsArea /> : <main className="role-status-screen">
-            <h1>Admin account</h1>
-            <p>You are signed in as {account.adminRole}.</p>
-            <p>Platform-wide reports require a Super Admin account. Zone-scoped reports are not enabled.</p>
-        </main>}
+        <AdminGovernanceArea account={account} />
     </>
 }

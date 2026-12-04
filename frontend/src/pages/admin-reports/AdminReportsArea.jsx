@@ -9,9 +9,9 @@ import RiderReports from './RiderReports.jsx'
 import ProductReports from './ProductReports.jsx'
 import BusinessReports from './BusinessReports.jsx'
 
-export default function AdminReportsArea() {
+export default function AdminReportsArea({ initialPage = 'Dashboard' }) {
 
-    const [activePage, setActivePage] = useState('Dashboard')
+    const [activePage, setActivePage] = useState(initialPage)
 
     const pages = [
         'Dashboard',
