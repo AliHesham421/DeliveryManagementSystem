@@ -3,6 +3,7 @@ import LoginPage from './pages/Login.jsx'
 import RegisterPage from './pages/Register.jsx'
 import CustomerOrdersArea from './pages/customer-orders/CustomerOrdersArea.jsx'
 import './App.css'
+import PartnerRiderArea, { RoleStart } from './pages/partner-rider/PartnerRiderArea.jsx'
 
 async function apiRequest(url, options = {}) {
   const response = await fetch(url, {
@@ -34,7 +35,7 @@ function money(value) {
   return new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(Number(value || 0))
 }
 
-function App() {
+function CustomerApp({ onExit }) {
   const [activePage, setActivePage] = useState('Home')
   const [route, setRoute] = useState(() => window.location.pathname)
   const [customerId, setCustomerId] = useState(() => Number(localStorage.getItem('customerId') || 0))
@@ -338,7 +339,7 @@ function App() {
     setCartId(null)
     setCartItems([])
     setActivePage('Home')
-    navigate('/login')
+    onExit()
   }
 
   async function deleteCard(cardId) {
@@ -608,13 +609,13 @@ function App() {
   }
 
   if (customerId <= 0) {
-    if (route === '/register') return <RegisterPage onGoToLogin={() => navigate('/login')} />
-    return <LoginPage onLogin={(id) => {
+    if (route === '/register') return <><RegisterPage onGoToLogin={() => navigate('/login')} /><button className="pr-exit" onClick={onExit}>Back to account selection</button></>
+    return <><LoginPage onLogin={(id) => {
       localStorage.setItem('customerId', String(id))
       setCustomerId(id)
       setActivePage('Home')
       navigate('/')
-    }} onRegister={() => navigate('/register')} />
+    }} onRegister={() => navigate('/register')} /><button className="pr-exit" onClick={onExit}>Back to account selection</button></>
   }
 
   return <div className="app">
@@ -635,4 +636,17 @@ function App() {
   </div>
 }
 
+function App() {
+  const [role,setRole] = useState(() => sessionStorage.getItem('localLoopRole') || (localStorage.getItem('customerId') ? 'customer' : ''))
+  const [mode,setMode] = useState('login')
+  function choose(next, action) {
+    sessionStorage.setItem('localLoopRole',next)
+    window.history.replaceState({}, '', next === 'customer' ? '/'+action : '/')
+    setMode(action);setRole(next)
+  }
+  function exit() {sessionStorage.removeItem('localLoopRole');window.history.replaceState({}, '', '/');setRole('')}
+  if (!role) return <RoleStart onChoose={choose}/>
+  if (role === 'customer') return <CustomerApp onExit={exit}/>
+  return <PartnerRiderArea key={role} role={role} mode={mode} onMode={setMode} onExit={exit}/>
+}
 export default App
