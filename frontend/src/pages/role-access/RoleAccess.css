@@ -1,0 +1,10 @@
+.role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 20px; }
+.role-options button { border: 1px solid #dce4ea; background: #fff; color: #34465b; border-radius: 10px; padding: 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.role-options button[aria-pressed="true"] { border-color: #13834e; background: #eaf7ef; color: #10633b; }
+.role-options button:disabled { opacity: .65; cursor: wait; }
+.role-admin-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border-bottom: 1px solid #dce4ea; padding: 12px 20px; color: #172a43; font: 14px Arial, sans-serif; position: relative; z-index: 5; }
+.role-tag { display: inline-block; background: #eaf7ef; color: #10633b; font-weight: 800; font-size: 11px; padding: 5px 8px; border-radius: 6px; margin-right: 5px; }
+.role-admin-title { margin-left: 10px; color: #53647a; }
+.role-admin-bar button, .role-status-screen button { border: 1px solid #dce4ea; border-radius: 8px; padding: 8px 12px; background: #fff; color: #172a43; font-weight: 700; cursor: pointer; }
+.role-status-screen { max-width: 700px; margin: 70px auto; padding: 28px; text-align: center; color: #172a43; }
+.role-inline-error { background: #fff4f2; color: #b42318; padding: 12px 20px; margin: 0; }
