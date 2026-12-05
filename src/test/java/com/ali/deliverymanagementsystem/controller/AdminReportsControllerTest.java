@@ -407,6 +407,21 @@ class AdminReportsControllerTest {
     }
 
     @Test
+    void zoneComparisonUsesTheSelectedDateRange() throws Exception {
+        var from = LocalDate.of(2026, 1, 1);
+        var to = LocalDate.of(2026, 1, 31);
+        when(service.getZoneComparison(from, to)).thenReturn(Collections.emptyList());
+        mockMvc.perform(get("/api/admin/reports/zones/comparison").sessionAttr("adminId", 2)
+                        .param("fromDate", from.toString()).param("toDate", to.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+        mockMvc.perform(get("/api/admin/reports/zones/comparison").sessionAttr("adminId", 2)
+                        .param("fromDate", to.toString()).param("toDate", from.toString()))
+                .andExpect(status().isBadRequest());
+        verify(service).getZoneComparison(from, to);
+        verifyNoMoreInteractions(service);
+    }
+
+    @Test
     void zoneOrderReportWithLogin() throws Exception {
 
         when(service.getZoneOrderReport(

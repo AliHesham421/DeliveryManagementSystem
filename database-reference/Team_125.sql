@@ -29,3 +29,68 @@ RETURN
     WHERE fb.customer_id = @customer_id
 );
 GO
+
+CREATE OR ALTER FUNCTION dbo.h_ZoneComparison (@from_date DATE, @to_date DATE)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT z.zone_id, z.zone_name, bp.business_count AS active_businesses,
+           activity.business_count AS businesses_with_orders, orders.number_of_orders,
+           timings.delivery_count, timings.avg_tracking_time, orders.platform_commission
+    FROM dbo.Zone z
+    CROSS APPLY dbo.ZoneOrderReport(z.zone_id, @from_date, @to_date) orders
+    JOIN dbo.BusinessesPerZone bp ON bp.zone_id = z.zone_id
+    CROSS APPLY (
+        SELECT COUNT(DISTINCT s.business_id) AS business_count
+        FROM dbo.Orders o
+        JOIN dbo.SubOrder s ON s.order_id = o.order_id
+        WHERE o.zone_id = z.zone_id AND o.status <> 'Cancelled' AND s.status <> 'Cancelled'
+          AND CAST(o.order_date AS DATE) BETWEEN @from_date AND @to_date
+    ) activity
+    CROSS APPLY (
+        SELECT COUNT(d.delivery_id) AS delivery_count,
+               CAST(AVG(d.tracking_time * 1.0) AS DECIMAL(10,2)) AS avg_tracking_time
+        FROM dbo.Orders o
+        JOIN dbo.SubOrder s ON s.order_id = o.order_id
+        JOIN dbo.Delivery d ON d.suborder_id = s.suborder_id
+        WHERE o.zone_id = z.zone_id AND s.status = 'Delivered'
+          AND CAST(d.delivered_at AS DATE) BETWEEN @from_date AND @to_date
+    ) timings
+);
+GO
+
+CREATE OR ALTER FUNCTION dbo.h_CheckoutQuote (@cart_id INT, @voucher_id INT)
+RETURNS TABLE
+AS
+RETURN
+(
+    WITH business_prices AS (
+        SELECT b.business_id, b.name AS business_name, z.delivery_fee,
+               CAST(SUM(i.quantity * (p.price - p.discount_amount)) AS DECIMAL(10,2)) AS business_subtotal
+        FROM dbo.Cart c
+        JOIN dbo.CartItem i ON i.cart_id = c.cart_id
+        JOIN dbo.Product p ON p.product_id = i.product_id
+        JOIN dbo.Business b ON b.business_id = p.business_id
+        JOIN dbo.Address a ON a.address_id = c.address_id
+        JOIN dbo.Zone z ON z.zone_id = a.zone_id
+        WHERE c.cart_id = @cart_id AND c.status = 'Active'
+          AND c.address_id = dbo.h_ActiveAddress(c.customer_id)
+          AND (@voucher_id IS NULL OR EXISTS (
+              SELECT 1 FROM dbo.Voucher v
+              WHERE v.voucher_id = @voucher_id AND v.customer_id = c.customer_id
+                AND v.status = 'Unused' AND v.expiry_date >= CAST(GETDATE() AS DATE)
+          ))
+        GROUP BY b.business_id, b.name, z.delivery_fee
+    ), prices AS (
+        SELECT business_id, business_name, business_subtotal, delivery_fee,
+               CAST(SUM(business_subtotal) OVER () AS DECIMAL(10,2)) AS subtotal,
+               CAST(SUM(delivery_fee) OVER () AS DECIMAL(10,2)) AS total_fees
+        FROM business_prices
+    )
+    SELECT price.*, discount.amount AS voucher_discount,
+           CAST(price.subtotal + price.total_fees - discount.amount AS DECIMAL(10,2)) AS total
+    FROM prices price
+    CROSS APPLY (VALUES (dbo.Calculate_Voucher_Discount(@voucher_id, price.subtotal))) discount(amount)
+);
+GO

@@ -8,14 +8,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final CustomerSessionInterceptor customerSessionInterceptor;
-    private final PartnerRiderSessionInterceptor partnerRiderSessionInterceptor;
 
-    public WebConfig(
-            CustomerSessionInterceptor customerSessionInterceptor,
-            PartnerRiderSessionInterceptor partnerRiderSessionInterceptor) {
+    public WebConfig(CustomerSessionInterceptor customerSessionInterceptor) {
 
         this.customerSessionInterceptor = customerSessionInterceptor;
-        this.partnerRiderSessionInterceptor = partnerRiderSessionInterceptor;
     }
 
     @Override
@@ -24,7 +20,5 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(customerSessionInterceptor)
                 .addPathPatterns("/api/customers/**");
 
-        registry.addInterceptor(partnerRiderSessionInterceptor)
-                .addPathPatterns("/api/partner-rider/**");
     }
 }

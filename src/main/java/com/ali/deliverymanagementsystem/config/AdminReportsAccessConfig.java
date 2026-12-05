@@ -26,7 +26,6 @@ public class AdminReportsAccessConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/admin/reports", "/api/admin/reports/**");
     }
 
-    // Reports are platform-wide; zone-scoped access is not implemented here.
     static class ReportsInterceptor implements HandlerInterceptor {
         private final RoleAccessService service;
 
@@ -43,8 +42,11 @@ public class AdminReportsAccessConfig implements WebMvcConfigurer {
                 return reject(response, 401, "Admin login required");
             }
             AdminIdentity admin = service.findActiveAdmin(id);
-            if (admin == null) return reject(response, 401, "Admin login required");
-            if (!admin.canAccessReports()) return reject(response, 403, "Super Admin access required");
+            if (admin == null || !admin.canAccessReports()) return reject(response, 401, "Admin login required");
+            String method = request.getMethod();
+            if (!"GET".equals(method) && !"HEAD".equals(method) && !admin.canManageZones()) {
+                return reject(response, 403, "Only a Super Admin can change delivery zones.");
+            }
             return true;
         }
 

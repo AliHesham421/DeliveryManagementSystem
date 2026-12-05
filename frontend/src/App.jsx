@@ -63,8 +63,8 @@ function CustomerApp({ onExit }) {
   const [paymentMethod, setPaymentMethod] = useState('Wallet')
   const [selectedCardId, setSelectedCardId] = useState('')
   const [selectedVoucherId, setSelectedVoucherId] = useState('')
-  const [voucherDiscount, setVoucherDiscount] = useState(0)
-  const [voucherMessage, setVoucherMessage] = useState('')
+  const [quoteResult, setQuoteResult] = useState(null)
+  const [quoteVersion, setQuoteVersion] = useState(0)
 
   const subtotal = useMemo(
     () => cartItems.reduce((sum, item) => sum + Number(item.lineTotal || 0), 0),
@@ -75,6 +75,22 @@ function CustomerApp({ onExit }) {
     [cartItems],
   )
   const activeAddress = addresses.find((address) => address.isActive)
+  const quoteUrl = activePage === 'Checkout' && cartId && itemCount > 0
+    ? `/api/customers/cart/${cartId}/checkout/quote${selectedVoucherId ? '?voucherId=' + selectedVoucherId : ''}`
+    : null
+  const currentQuote = quoteResult?.url === quoteUrl && quoteResult.version === quoteVersion
+    && quoteResult.items === cartItems ? quoteResult : null
+  const quote = currentQuote?.data
+
+  useEffect(() => {
+    if (!quoteUrl) return
+    const controller = new AbortController()
+    const request = { url: quoteUrl, version: quoteVersion, items: cartItems }
+    apiRequest(quoteUrl, { signal: controller.signal, cache: 'no-store' })
+      .then(data => { if (!controller.signal.aborted) setQuoteResult({ ...request, data }) })
+      .catch(error => { if (!controller.signal.aborted) setQuoteResult({ ...request, error: error.message }) })
+    return () => controller.abort()
+  }, [quoteUrl, quoteVersion, cartItems])
 
   function clearMessages() {
     setNotice('')
@@ -152,8 +168,6 @@ function CustomerApp({ onExit }) {
   }
 
   async function loadCart() {
-    setVoucherDiscount(0)
-    setVoucherMessage('')
     const cartResponse = await apiRequest(`/api/customers/${customerId}/cart`)
     if (!cartResponse?.success || !cartResponse.cartId) {
       setCartId(null)
@@ -396,23 +410,6 @@ function CustomerApp({ onExit }) {
     }, 'Product removed from your cart.')
   }
 
-  async function applyVoucher() {
-    setVoucherMessage('')
-    setVoucherDiscount(0)
-    if (!selectedVoucherId) {
-      setVoucherMessage('No voucher selected.')
-      return
-    }
-    await runAction(async () => {
-      const result = await apiRequest(`/api/customers/${customerId}/vouchers/calculate`, {
-        method: 'POST',
-        body: JSON.stringify({ voucherId: Number(selectedVoucherId), orderSubtotal: subtotal }),
-      })
-      setVoucherDiscount(Number(result.discount || 0))
-      setVoucherMessage(`Voucher applied. Discount: ${money(result.discount)}.`)
-    })
-  }
-
   async function checkout(event) {
     event.preventDefault()
     if (!cartId || cartItems.length === 0) {
@@ -427,19 +424,27 @@ function CustomerApp({ onExit }) {
       showError('Please select a saved payment card.')
       return
     }
+    if (!quote) {
+      showError('Wait for the order total before checking out.')
+      return
+    }
     await runAction(async () => {
-      await apiRequest(`/api/customers/cart/${cartId}/checkout`, {
-        method: 'POST',
-        body: JSON.stringify({
-          voucherId: selectedVoucherId ? Number(selectedVoucherId) : null,
-          paymentMethod,
-          cardId: paymentMethod === 'Card' ? Number(selectedCardId) : null,
-        }),
-      })
+      try {
+        await apiRequest(`/api/customers/cart/${cartId}/checkout`, {
+          method: 'POST',
+          body: JSON.stringify({
+            voucherId: selectedVoucherId ? Number(selectedVoucherId) : null,
+            paymentMethod,
+            cardId: paymentMethod === 'Card' ? Number(selectedCardId) : null,
+            expectedTotal: quote.total,
+          }),
+        })
+      } catch (error) {
+        if (error.status === 409) setQuoteVersion(version => version + 1)
+        throw error
+      }
       setSelectedVoucherId('')
       setSelectedCardId('')
-      setVoucherDiscount(0)
-      setVoucherMessage('')
       await Promise.all([loadCart(), loadProfile(), loadVouchers()])
     }, 'Checkout completed successfully. Your order was submitted to the database.')
   }
@@ -538,8 +543,6 @@ function CustomerApp({ onExit }) {
   }
 
   function renderCheckout() {
-    const estimatedTotal = Math.max(0, subtotal - voucherDiscount)
-    const activeVoucher = vouchers.find(voucher => String(voucher.voucherId) === String(selectedVoucherId))
     const productIcon = (name = '') => /burger|sandwich|pizza|meal|food/i.test(name) ? '🍔' : /drink|juice|coffee|water/i.test(name) ? '🥤' : /cake|dessert|sweet/i.test(name) ? '🍰' : '🛍️'
     return <div className="profile-page checkout-page">
       {heading('Checkout', 'One last look before we bring your order to your door.')}
@@ -568,14 +571,34 @@ function CustomerApp({ onExit }) {
 
           <section className="profile-section checkout-panel voucher-panel">
             <div className="checkout-section-heading"><span className="checkout-step">3</span><div><h2>Apply a voucher</h2><p>Select an available voucher for this order.</p></div></div>
-            <div className="checkout-voucher-grid">{vouchers.map(voucher => <button type="button" key={voucher.voucherId} className={`checkout-voucher ${String(selectedVoucherId) === String(voucher.voucherId) ? 'chosen' : ''}`} onClick={() => { setSelectedVoucherId(String(voucher.voucherId)); setVoucherDiscount(0); setVoucherMessage('') }}><span className="voucher-check">{String(selectedVoucherId) === String(voucher.voucherId) ? '✓' : '◇'}</span><strong>{voucher.promoCode}</strong><small>{voucher.isPercentage ? `${voucher.amount}% discount` : `${money(voucher.amount)} discount`}</small><small>Expires {voucher.expiryDate}</small></button>)}</div>
-            <div className="checkout-voucher-actions"><button type="button" className="secondary-button" onClick={applyVoucher} disabled={!selectedVoucherId || loading}>Apply voucher</button>{voucherMessage && <span className="success-message">{voucherMessage}</span>}</div>
-            {activeVoucher && voucherDiscount > 0 && <div className="voucher-applied">✓ &nbsp; {activeVoucher.promoCode} applied — you save {money(voucherDiscount)}</div>}
+            <div className="checkout-voucher-grid">{vouchers.map(voucher => <button type="button" key={voucher.voucherId} className={`checkout-voucher ${String(selectedVoucherId) === String(voucher.voucherId) ? 'chosen' : ''}`} aria-pressed={String(selectedVoucherId) === String(voucher.voucherId)} onClick={() => setSelectedVoucherId(String(voucher.voucherId))}><span className="voucher-check">{String(selectedVoucherId) === String(voucher.voucherId) ? '✓' : '◇'}</span><strong>{voucher.promoCode}</strong><small>{voucher.isPercentage ? `${voucher.amount}% discount` : `${money(voucher.amount)} discount`}</small><small>Expires {voucher.expiryDate}</small></button>)}</div>
+            {selectedVoucherId && <button type="button" className="secondary-button" onClick={() => setSelectedVoucherId('')}>Remove voucher</button>}
           </section>
         </div>
 
         <aside className="checkout-side-column">
-          <section className="checkout-summary-card"><h2>Order summary</h2><div className="checkout-summary-line"><span>Products subtotal</span><strong>{money(subtotal)}</strong></div><div className="checkout-summary-line"><span>Delivery fee</span><strong>Calculated at checkout</strong></div>{voucherDiscount > 0 && <div className="checkout-summary-line discount"><span>Voucher discount</span><strong>-{money(voucherDiscount)}</strong></div>}<div className="checkout-summary-total"><span>Estimated total</span><strong>{money(estimatedTotal)}</strong></div><button className="checkout-place-order" type="submit" disabled={loading || !cartId || cartItems.length === 0 || !activeAddress || (paymentMethod === 'Card' && !selectedCardId)}>{loading ? 'Placing order...' : 'Place Order'}</button><small className="checkout-secure">▣ &nbsp; Your payment information is secure.</small></section>
+          <section className="checkout-summary-card">
+            <h2>Order summary</h2>
+            {quote && <>
+              {quote.businesses.map(business => <div key={business.businessId}>
+                <strong>{business.businessName}</strong>
+                <div className="checkout-summary-line"><span>Items</span><strong>{money(business.subtotal)}</strong></div>
+                <div className="checkout-summary-line"><span>Delivery fee</span><strong>{money(business.deliveryFee)}</strong></div>
+              </div>)}
+              <div className="checkout-summary-line"><span>Products subtotal</span><strong>{money(quote.subtotal)}</strong></div>
+              <div className="checkout-summary-line"><span>Delivery fees</span><strong>{money(quote.deliveryFees)}</strong></div>
+              <div className="checkout-summary-line discount"><span>Voucher discount</span><strong>−{money(quote.voucherDiscount)}</strong></div>
+              <div className="checkout-summary-total"><span>Total to pay</span><strong>{money(quote.total)}</strong></div>
+            </>}
+            {currentQuote?.error && <div role="alert">
+              <p>{currentQuote.error}</p>
+              <button type="button" className="secondary-button" onClick={() => setQuoteVersion(version => version + 1)}>Refresh total</button>
+            </div>}
+            {quoteUrl && !currentQuote && <p role="status">Getting the order total…</p>}
+            <button className="checkout-place-order" type="submit" disabled={loading || !quote || !activeAddress || (paymentMethod === 'Card' && !selectedCardId)}>
+              {loading ? 'Please wait…' : 'Place Order'}
+            </button>
+          </section>
           <section className="checkout-summary-card checkout-items-card"><h2>Items in your order</h2>{cartItems.map(item => <div className="checkout-item" key={item.productId}><div className="checkout-item-image">{productIcon(item.productName)}</div><div className="checkout-item-info"><strong>{item.productName}</strong><small>{item.quantity} × {money(item.unitPrice)}</small></div><b>{money(item.lineTotal)}</b></div>)}{!cartItems.length && <p className="form-note">Your cart is empty.</p>}</section>
           <p className="checkout-final-note">You will receive an order confirmation after checkout.</p>
         </aside>
@@ -637,7 +660,7 @@ function CustomerApp({ onExit }) {
 }
 
 function App() {
-  const [role,setRole] = useState(() => sessionStorage.getItem('localLoopRole') || (localStorage.getItem('customerId') ? 'customer' : ''))
+  const [role,setRole] = useState(() => localStorage.getItem('customerId') ? 'customer' : sessionStorage.getItem('localLoopRole') || '')
   const [mode,setMode] = useState('login')
   function choose(next, action) {
     sessionStorage.setItem('localLoopRole',next)

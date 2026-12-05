@@ -72,6 +72,10 @@ export function getZonePerformance() {
     return request('/zones/performance')
 }
 
+export function getZoneComparison(fromDate, toDate) {
+    return request('/zones/comparison?' + new URLSearchParams({ fromDate, toDate }))
+}
+
 export function getBusinessesPerZone() {
     return request('/zones/businesses')
 }

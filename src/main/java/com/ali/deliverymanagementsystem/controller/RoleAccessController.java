@@ -2,6 +2,7 @@ package com.ali.deliverymanagementsystem.controller;
 
 import com.ali.deliverymanagementsystem.service.RoleAccessService;
 import com.ali.deliverymanagementsystem.service.RoleAccessService.AdminIdentity;
+import com.ali.deliverymanagementsystem.config.AccountSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.CacheControl;
@@ -28,7 +29,7 @@ public class RoleAccessController {
         if (!valid(credentials)) return failure(400, "Enter a username and password of up to 30 characters.");
         Integer id = service.authenticateCustomer(credentials.username(), credentials.password());
         if (id == null || !service.isActiveCustomer(id)) return failure(401, "Invalid customer credentials.");
-        newSession(request).setAttribute("customerId", id);
+        AccountSession.renew(request).setAttribute("customerId", id);
         return ok(customerInfo(id));
     }
 
@@ -38,7 +39,7 @@ public class RoleAccessController {
         if (!valid(credentials)) return failure(400, "Enter a username and password of up to 30 characters.");
         AdminIdentity admin = service.authenticateAdmin(credentials.username(), credentials.password());
         if (admin == null) return failure(401, "Wrong username or password.");
-        newSession(request).setAttribute("adminId", admin.adminId());
+        AccountSession.renew(request).setAttribute("adminId", admin.adminId());
         return ok(adminInfo(admin));
     }
 
@@ -71,12 +72,6 @@ public class RoleAccessController {
 
     private boolean validField(String value) {
         return value != null && !value.isBlank() && value.length() <= 30;
-    }
-
-    private HttpSession newSession(HttpServletRequest request) {
-        HttpSession previous = request.getSession(false);
-        if (previous != null) previous.invalidate();
-        return request.getSession(true);
     }
 
     private Map<String, Object> customerInfo(int id) {
