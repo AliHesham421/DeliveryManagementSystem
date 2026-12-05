@@ -633,9 +633,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .add-card-button:hover { background:#106d43; }
 .saved-cards-grid { display:grid; grid-template-columns:repeat(2,minmax(260px,1fr)); gap:16px; }
 .saved-card-shell { background:#fff; border:1px solid #e3e9ef; border-radius:12px; padding:7px; min-width:0; }
-.payment-card-visual { height:123px; border-radius:9px; color:#fff; padding:15px 14px 13px; display:flex; flex-direction:column; justify-content:space-between; }
-.visa-card { background:#152942; }
-.mastercard-card { background:#176849; }
+.payment-card-visual { height:123px; border-radius:9px; background:#152942; color:#fff; padding:15px 14px 13px; display:flex; flex-direction:column; justify-content:space-between; }
 .payment-card-top { display:flex; align-items:center; justify-content:space-between; font-size:12px; }
 .payment-card-top strong { font-size:12px; }
 .chip-icon { font-size:19px; opacity:.95; }
@@ -645,8 +643,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .payment-card-bottom small { font-size:6px; letter-spacing:.4px; opacity:.8; }
 .payment-card-bottom span { font-size:10px; }
 .saved-card-footer { display:flex; justify-content:space-between; align-items:center; padding:10px 4px 4px; color:#718096; font-size:10px; }
-.delete-card-link { border:0; background:transparent; color:#d23d46; cursor:pointer; font-size:10px; }
-.delete-card-link:disabled { opacity:.5; cursor:not-allowed; }
 .card-security-note { display:flex; align-items:flex-start; gap:12px; background:#e8f6ee; border-radius:10px; padding:18px; margin-top:24px; color:#172a43; }
 .card-security-note > span { color:#168653; font-size:20px; }
 .card-security-note strong { font-size:12px; }

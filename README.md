@@ -7,10 +7,10 @@ This repository contains the Spring Boot backend and React customer interface fo
 - Standalone login page: `/login`
 - Standalone registration page: `/register`
 - Customer dashboard: `/` (available after login)
-- My Profile: edit personal details and change password
+- My Profile: view account details and change password
 - My Addresses: add, edit, delete and set active address
-- Payment Cards: add, view and delete eligible saved cards
-- Shopping Cart: browse products, add/remove products and update quantities
+- Payment Cards: add and view saved cards
+- Shopping Cart: browse products, add and remove products, and choose quantities when adding items
 - My Vouchers: view eligible vouchers and apply them at checkout
 - Checkout: Wallet, saved Card or Cash on Delivery
 
@@ -20,16 +20,10 @@ Choose Admin sign-in on the start page. The home page shows your name and role, 
 
 ## Initialize SQL Server
 
-Start a local SQL Server instance that accepts connections on port 1433. Use an account authorized to create a development database. From the project root, pass the course-provided seed to the setup script:
+Start a local SQL Server instance that accepts connections on port 1433. Use an account authorized to create a development database. Run the setup script from the project root with the schema and seed supplied on CMS.
 
 ```powershell
-.\database-reference\Initialize-LocalLoop.ps1 -SeedFile 'C:\path\to\seed_data.sql'
-```
-
-For a separate demo database, use the repository's sample data and select a fresh name:
-
-```powershell
-.\database-reference\Initialize-LocalLoop.ps1 -UseDemoSeed -DatabaseName LocalDeliveryMarketplace_Demo
+.\database-reference\Initialize-LocalLoop.ps1 -SchemaFile 'C:\path\to\MS3_Database_Solution.sql' -SeedFile 'C:\path\to\seed_data.sql'
 ```
 
 The script runs the supplied schema, seed and `database-reference/Team_125.sql` in that order against one catalog. Its default catalog is `LocalDeliveryMarketplace_Team_125`, which matches Spring Boot. For a different catalog or instance, set `SPRING_DATASOURCE_URL` in the run configuration. For an existing database created from the supplied MS3 schema, run `Team_125.sql` against that same catalog to install or update the project helpers.

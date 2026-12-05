@@ -90,23 +90,6 @@ public class CustomerController {
         return ResponseEntity.ok(customerService.getCustomerAccount(customerId));
     }
 
-    @PutMapping("/{customerId}/profile")
-    public ResponseEntity<Map<String, Object>> updateCustomerProfile(
-            @PathVariable Integer customerId, @RequestBody UpdateCustomerProfileDTO request) {
-        if (request.getFirstName() == null || request.getFirstName().isBlank() || request.getFirstName().length() > 30
-                || request.getMiddleName() != null && request.getMiddleName().length() > 30
-                || request.getLastName() == null || request.getLastName().isBlank() || request.getLastName().length() > 30
-                || request.getEmail() == null || request.getEmail().length() > 100
-                || !request.getEmail().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-                || request.getPhone() == null || !request.getPhone().matches("\\d{11}")
-                || request.getDob() != null && request.getDob().isAfter(LocalDate.now())) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Check the name lengths, email, 11-digit phone number and date of birth."));
-        }
-        int result = customerService.updateCustomerProfile(customerId, request);
-        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Profile updated successfully."));
-        return ResponseEntity.badRequest().body(Map.of("success", false, "message", result == -2 ? "That email is already used by another account." : "Customer account was not found."));
-    }
-
     @GetMapping("/catalog/products")
     public ResponseEntity<List<CatalogProductDTO>> getCatalogProducts() {
         return ResponseEntity.ok(customerService.getCatalogProducts());
@@ -242,15 +225,6 @@ public class CustomerController {
         );
     }
 
-    @DeleteMapping("/{customerId}/cards/{cardId}")
-    public ResponseEntity<Map<String, Object>> deleteCard(
-            @PathVariable Integer customerId, @PathVariable Integer cardId) {
-        int result = customerService.deleteCard(customerId, cardId);
-        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Card deleted successfully."));
-        String message = result == -2 ? "This card is linked to a payment and cannot be deleted." : "Card was not found for this customer.";
-        return ResponseEntity.badRequest().body(Map.of("success", false, "message", message));
-    }
-
     @PostMapping("/{customerId}/cart")
     public ResponseEntity<Map<String, Object>> createCart(
             @PathVariable Integer customerId) {
@@ -324,19 +298,6 @@ public class CustomerController {
                 "message", message,
                 "errorCode", result
         ));
-    }
-
-    @PutMapping("/{customerId}/cart/{cartId}/items/{productId}/quantity")
-    public ResponseEntity<Map<String, Object>> updateCartQuantity(
-            @PathVariable Integer customerId, @PathVariable Integer cartId,
-            @PathVariable Integer productId, @RequestBody Map<String, Integer> request) {
-        Integer quantity = request.get("quantity");
-        if (quantity == null || quantity < 1 || quantity > 10) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Quantity must be between 1 and 10."));
-        }
-        int result = customerService.updateCartQuantity(customerId, cartId, productId, quantity);
-        if (result == 0) return ResponseEntity.ok(Map.of("success", true, "message", "Cart quantity updated."));
-        return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Cart item could not be updated. Check cart status, ownership, product availability and delivery zone."));
     }
 
     @DeleteMapping("/cart/{cartId}/items/{productId}")

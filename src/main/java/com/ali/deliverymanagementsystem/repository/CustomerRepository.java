@@ -32,13 +32,7 @@ public class CustomerRepository {
     }
 
     public CustomerAccountDTO getCustomerAccount(Integer customerId) {
-        String sql = """
-            SELECT u.user_id AS customer_id, u.first_name, u.middle_name, u.last_name,
-                   u.username, u.email, u.dob,
-                   (SELECT TOP 1 phone FROM User_Phone WHERE user_id = u.user_id ORDER BY phone) AS phone
-            FROM Users u INNER JOIN Customer c ON c.customer_id = u.user_id
-            WHERE u.user_id = ?
-            """;
+        String sql = "SELECT * FROM dbo.h_CustomerAccount(?)";
         return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> {
             CustomerAccountDTO account = new CustomerAccountDTO();
             account.setCustomerId(rs.getInt("customer_id"));
@@ -54,24 +48,6 @@ public class CustomerRepository {
         }, customerId);
     }
 
-    public int updateCustomerProfile(Integer customerId, UpdateCustomerProfileDTO request) {
-        String emailCheck = "SELECT COUNT(*) FROM Users WHERE email = ? AND user_id <> ?";
-        Integer duplicateEmail = jdbcTemplate.queryForObject(emailCheck, Integer.class, request.getEmail(), customerId);
-        if (duplicateEmail != null && duplicateEmail > 0) return -2;
-
-        int updated = jdbcTemplate.update(
-                "UPDATE Users SET first_name = ?, middle_name = ?, last_name = ?, email = ?, dob = ? WHERE user_id = ? AND EXISTS (SELECT 1 FROM Customer WHERE customer_id = ?)",
-                request.getFirstName().trim(),
-                request.getMiddleName() == null || request.getMiddleName().isBlank() ? null : request.getMiddleName().trim(),
-                request.getLastName().trim(), request.getEmail().trim(),
-                request.getDob() == null ? null : Date.valueOf(request.getDob()), customerId, customerId);
-        if (updated == 0) return -1;
-
-        jdbcTemplate.update("DELETE FROM User_Phone WHERE user_id = ?", customerId);
-        jdbcTemplate.update("INSERT INTO User_Phone(user_id, phone) VALUES (?, ?)", customerId, request.getPhone().trim());
-        return 0;
-    }
-
     public List<ZoneDTO> getZones() {
         return jdbcTemplate.query("SELECT zone_id, zone_name, delivery_fee FROM dbo.h_ZoneList ORDER BY zone_name", (rs, rowNum) -> {
             ZoneDTO zone = new ZoneDTO();
@@ -83,16 +59,7 @@ public class CustomerRepository {
     }
 
     public List<CatalogProductDTO> getCatalogProducts() {
-        String sql = """
-            SELECT p.product_id, p.name AS product_name, p.description, p.category,
-                   p.price, p.discount_amount, p.price - p.discount_amount AS final_price,
-                   b.business_id, b.name AS business_name, b.zone_id, z.zone_name
-            FROM Product p
-            INNER JOIN Business b ON b.business_id = p.business_id
-            INNER JOIN Zone z ON z.zone_id = b.zone_id
-            WHERE p.is_available = 1 AND b.status = 'Active'
-            ORDER BY b.name, p.name
-            """;
+        String sql = "SELECT * FROM dbo.h_CatalogProducts ORDER BY business_name, product_name, product_id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             CatalogProductDTO product = new CatalogProductDTO();
             product.setProductId(rs.getInt("product_id"));
@@ -108,32 +75,6 @@ public class CustomerRepository {
             product.setZoneName(rs.getString("zone_name"));
             return product;
         });
-    }
-
-    public int deleteCard(Integer customerId, Integer cardId) {
-        Integer owned = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM Card WHERE card_id = ? AND customer_id = ?", Integer.class, cardId, customerId);
-        if (owned == null || owned == 0) return -1;
-        Integer used = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM Payment WHERE card_id = ?", Integer.class, cardId);
-        if (used != null && used > 0) return -2;
-        return jdbcTemplate.update("DELETE FROM Card WHERE card_id = ? AND customer_id = ?", cardId, customerId) == 1 ? 0 : -1;
-    }
-
-    public int updateCartQuantity(Integer customerId, Integer cartId, Integer productId, Integer quantity) {
-        String sql = """
-            UPDATE ci SET quantity = ?
-            FROM CartItem ci
-            INNER JOIN Cart c ON c.cart_id = ci.cart_id
-            INNER JOIN Address a ON a.address_id = c.address_id
-            INNER JOIN Product p ON p.product_id = ci.product_id
-            INNER JOIN Business b ON b.business_id = p.business_id
-            WHERE c.cart_id = ? AND c.customer_id = ? AND ci.product_id = ?
-              AND c.status = 'Active' AND a.is_active = 1
-              AND p.is_available = 1 AND b.status = 'Active'
-              AND a.zone_id = b.zone_id AND ? BETWEEN 1 AND 10
-            """;
-        return jdbcTemplate.update(sql, quantity, cartId, customerId, productId, quantity) == 1 ? 0 : -1;
     }
 
     public int changePassword(Integer customerId, ChangePasswordDTO request) {

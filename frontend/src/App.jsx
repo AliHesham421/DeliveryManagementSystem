@@ -54,7 +54,6 @@ function CustomerApp({ onExit }) {
   const [cartItems, setCartItems] = useState([])
 
   const [addressForm, setAddressForm] = useState({ description: '', zoneId: '' })
-  const [profileForm, setProfileForm] = useState({ firstName: '', middleName: '', lastName: '', email: '', phone: '', dob: '' })
   const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', newPasswordRepeat: '' })
   const [editingAddressId, setEditingAddressId] = useState(null)
   const [cardForm, setCardForm] = useState({ cardNo: '', cardHolderName: '', expirationDate: '' })
@@ -134,11 +133,6 @@ function CustomerApp({ onExit }) {
   async function loadAccount() {
     const data = await apiRequest(`/api/customers/${customerId}/account`)
     setAccount(data)
-    setProfileForm({
-      firstName: data.firstName || '', middleName: data.middleName || '',
-      lastName: data.lastName || '', email: data.email || '',
-      phone: (data.phone || '').trim(), dob: data.dob || '',
-    })
   }
 
   async function loadZones() {
@@ -235,19 +229,6 @@ function CustomerApp({ onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId, route])
 
-  async function saveProfile(event) {
-    event.preventDefault()
-    await runAction(async () => {
-      await apiRequest(`/api/customers/${customerId}/profile`, {
-        method: 'PUT', body: JSON.stringify({
-          ...profileForm, middleName: profileForm.middleName.trim() || null,
-          dob: profileForm.dob || null,
-        }),
-      })
-      await Promise.all([loadAccount(), loadProfile()])
-    }, 'Profile updated successfully.')
-  }
-
   async function changePassword(event) {
     event.preventDefault()
     if (passwordForm.newPassword.length > 30) {
@@ -303,10 +284,11 @@ function CustomerApp({ onExit }) {
     }, 'Active delivery address changed successfully.')
   }
 
-  async function deleteAddress(addressId) {
-    if (!window.confirm('Are you sure you want to delete this address?')) return
+  async function deleteAddress(address) {
+    const consequence = address.isActive ? ' Select a new active delivery address before placing an order.' : ''
+    if (!window.confirm(`Delete "${address.description}"? It will be permanently removed from your saved addresses.${consequence}`)) return
     await runAction(async () => {
-      await apiRequest(`/api/customers/${customerId}/addresses/${addressId}`, {
+      await apiRequest(`/api/customers/${customerId}/addresses/${address.addressId}`, {
         method: 'PUT', body: JSON.stringify({ description: null, zoneId: null, action: 'Delete' }),
       })
       await Promise.all([loadAddresses(), loadProfile()])
@@ -354,24 +336,6 @@ function CustomerApp({ onExit }) {
     setCartItems([])
     setActivePage('Home')
     onExit()
-  }
-
-  async function deleteCard(cardId) {
-    if (!window.confirm('Delete this saved card?')) return
-    await runAction(async () => {
-      await apiRequest(`/api/customers/${customerId}/cards/${cardId}`, { method: 'DELETE' })
-      await loadCards()
-    }, 'Card deleted successfully.')
-  }
-
-  async function updateQuantity(productId, quantity) {
-    if (!cartId) return
-    await runAction(async () => {
-      await apiRequest(`/api/customers/${customerId}/cart/${cartId}/items/${productId}/quantity`, {
-        method: 'PUT', body: JSON.stringify({ quantity }),
-      })
-      await loadCart()
-    }, 'Cart quantity updated.')
   }
 
   async function ensureCart() {
@@ -471,7 +435,7 @@ function CustomerApp({ onExit }) {
         <div className="checkout-card"><strong>🛒 {itemCount} items in your cart</strong><p>{money(subtotal)} subtotal</p><button onClick={() => setActivePage('Shopping Cart')}>View Cart</button></div>
       </section>
       <section className="info-grid">
-        <div className="info-card"><span>♙ &nbsp; Customer</span><h3>{profile?.customerName || 'Loading profile...'}</h3><small>Customer ID: {customerId}</small></div>
+        <div className="info-card"><span>♙ &nbsp; Customer</span><h3>{profile?.customerName || 'Loading profile...'}</h3></div>
         <div className="info-card"><span>▣ &nbsp; Wallet balance</span><h2>{profile ? money(profile.walletBalance) : '—'}</h2><small>From your customer account</small></div>
         <div className="info-card"><span>⌖ &nbsp; Active address</span><h3>{profile?.activeAddress || 'No active address'}</h3><small>{profile?.activeZone || 'Choose a delivery address'}</small></div>
       </section>
@@ -485,16 +449,15 @@ function CustomerApp({ onExit }) {
   function renderProfile() {
     return <div className="profile-page">{heading('My Profile', 'Your customer information retrieved from SQL Server.')}
       {!profile ? <p>Profile information is not available.</p> : <>
-        <div className="profile-summary"><div><h2>{profile.customerName}</h2><p>Customer ID · {profile.customerId}</p><span className="status">{profile.accountStatus}</span></div><div className="wallet"><span>Wallet balance</span><h2>{money(profile.walletBalance)}</h2><small>Current database balance</small></div></div>
-        <section className="profile-section"><h2>Edit personal information</h2><form onSubmit={saveProfile}><div className="profile-form">
-          <label>First name<input value={profileForm.firstName} onChange={e => setProfileForm({ ...profileForm, firstName: e.target.value })} required /></label>
-          <label>Middle name<input value={profileForm.middleName} onChange={e => setProfileForm({ ...profileForm, middleName: e.target.value })} /></label>
-          <label>Last name<input value={profileForm.lastName} onChange={e => setProfileForm({ ...profileForm, lastName: e.target.value })} required /></label>
-          <label>Username<input value={account?.username || ''} readOnly /></label>
-          <label>Email<input type="email" value={profileForm.email} onChange={e => setProfileForm({ ...profileForm, email: e.target.value })} required /></label>
-          <label>Phone (11 digits)<input value={profileForm.phone} maxLength="11" onChange={e => setProfileForm({ ...profileForm, phone: e.target.value.replace(/\D/g, '') })} required /></label>
-          <label>Date of birth<input type="date" value={profileForm.dob || ''} onChange={e => setProfileForm({ ...profileForm, dob: e.target.value })} /></label>
-        </div><div className="profile-buttons"><button type="submit" disabled={loading}>Save Changes</button></div></form></section>
+        <div className="profile-summary"><div><h2>{profile.customerName}</h2><span className="status">{profile.accountStatus}</span></div><div className="wallet"><span>Wallet balance</span><h2>{money(profile.walletBalance)}</h2><small>Current database balance</small></div></div>
+        {account && <section className="profile-section">
+          <h2>Account details</h2>
+          <dl className="profile-form">
+            <div><dt>Username</dt><dd>{account.username}</dd></div>
+            <div><dt>Email</dt><dd>{account.email}</dd></div>
+            {account.phone && <div><dt>Phone</dt><dd>{account.phone}</dd></div>}
+          </dl>
+        </section>}
         <section className="profile-section"><h2>Active delivery address</h2><div className="address-summary"><div><strong>{profile.activeAddress || 'No active address'}</strong><p>{profile.activeZone || 'No active zone'}</p></div><button className="secondary-button" onClick={() => setActivePage('My Addresses')}>Manage Addresses</button></div></section>
         <section className="profile-section"><h2>Change password</h2><form onSubmit={changePassword}><div className="profile-form">
           <label>Current password<input type="password" autoComplete="current-password" value={passwordForm.oldPassword} onChange={e => setPasswordForm({ ...passwordForm, oldPassword: e.target.value })} required /></label>
@@ -508,7 +471,7 @@ function CustomerApp({ onExit }) {
   function renderAddresses() {
     return <div className="profile-page">{heading('My Addresses', 'Add, update, delete and choose your active delivery address.')}
       <section className="profile-section"><h2>{editingAddressId ? 'Update address' : 'Add a new address'}</h2><form onSubmit={saveAddress}><div className="profile-form"><label>Address description<input value={addressForm.description} onChange={(e) => setAddressForm({ ...addressForm, description: e.target.value })} placeholder="Building, street, apartment..." required /></label><label>Delivery zone<select value={addressForm.zoneId} onChange={(e) => setAddressForm({ ...addressForm, zoneId: e.target.value })} required><option value="">Select a zone</option>{zones.map(zone => <option key={zone.zoneId} value={zone.zoneId}>{zone.zoneName} · {money(zone.deliveryFee)} delivery</option>)}</select></label></div><div className="profile-buttons"><button type="submit" disabled={loading}>{editingAddressId ? 'Save Address' : 'Add Address'}</button>{editingAddressId && <button type="button" className="secondary-button" onClick={() => { setEditingAddressId(null); setAddressForm({ description: '', zoneId: '' }) }}>Cancel</button>}</div></form><p className="form-note">Delivery zones are loaded from the database.</p></section>
-      <section className="profile-section"><h2>Saved addresses ({addresses.length})</h2>{addresses.length === 0 ? <p>No saved addresses were returned for this customer.</p> : <div className="addresses-list">{addresses.map((address) => <div className="saved-address" key={address.addressId}><div><h3>Address #{address.addressId} {address.isActive && <span className="status">Active</span>}</h3><p>{address.description}</p><small>{address.zoneName} · Zone {address.zoneId}</small></div><div className="address-actions">{!address.isActive && <button className="secondary-button" onClick={() => setActiveAddress(address.addressId)} disabled={loading}>Set as Active</button>}<button className="secondary-button" onClick={() => startEditAddress(address)}>Edit</button><button className="delete-button" onClick={() => deleteAddress(address.addressId)} disabled={loading}>Delete</button></div></div>)}</div>}</section>
+      <section className="profile-section"><h2>Saved addresses ({addresses.length})</h2>{addresses.length === 0 ? <p>No saved addresses were returned for this customer.</p> : <div className="addresses-list">{addresses.map((address) => <div className="saved-address" key={address.addressId}><div><h3>Address #{address.addressId} {address.isActive && <span className="status">Active</span>}</h3><p>{address.description}</p><small>{address.zoneName} · Zone {address.zoneId}</small></div><div className="address-actions">{!address.isActive && <button className="secondary-button" onClick={() => setActiveAddress(address.addressId)} disabled={loading}>Set as Active</button>}<button className="secondary-button" onClick={() => startEditAddress(address)}>Edit</button><button className="delete-button" onClick={() => deleteAddress(address)} disabled={loading}>Delete</button></div></div>)}</div>}</section>
     </div>
   }
 
@@ -522,8 +485,8 @@ function CustomerApp({ onExit }) {
     return <div className="profile-page cards-page">
       {heading('Payment Cards', 'Your saved cards, ready for a faster checkout.')}
       <div className="cards-toolbar"><span>{cards.length} saved payment card{cards.length === 1 ? '' : 's'}</span><button className="add-card-button" onClick={() => setShowAddCard(value => !value)}>{showAddCard ? 'Close' : '+ Add New Card'}</button></div>
-      {showAddCard && <section className="profile-section add-card-panel"><div className="add-card-heading"><div><h2>Add a new payment card</h2><p>Enter your card details to save it to your account.</p></div></div><form onSubmit={addCard}><div className="profile-form"><label>Card number<input inputMode="numeric" maxLength="16" autoComplete="cc-number" value={cardForm.cardNo} onChange={(e) => setCardForm({ ...cardForm, cardNo: e.target.value.replace(/\D/g, '').slice(0, 16) })} placeholder="0000 0000 0000 0000" required /></label><label>Cardholder name<input autoComplete="cc-name" value={cardForm.cardHolderName} onChange={(e) => setCardForm({ ...cardForm, cardHolderName: e.target.value })} placeholder="Name on card" required /></label><label>Expiration date<input type="month" autoComplete="cc-exp" value={cardForm.expirationDate} onChange={(e) => setCardForm({ ...cardForm, expirationDate: e.target.value })} required /></label></div><div className="profile-buttons"><button type="submit" disabled={loading}>{loading ? 'Saving...' : 'Save Card'}</button><button type="button" className="secondary-button" onClick={() => setShowAddCard(false)}>Cancel</button></div></form><p className="form-note">Only the last four digits are displayed after saving. Cards linked to an existing payment cannot be deleted.</p></section>}
-      {cards.length === 0 ? <section className="empty-cards"><div className="empty-card-icon">▤</div><h2>No saved cards yet</h2><p>Add a payment card to make checkout faster and easier.</p><button className="add-card-button" onClick={() => setShowAddCard(true)}>Add Your First Card</button></section> : <div className="saved-cards-grid">{cards.map((card, index) => <article className="saved-card-shell" key={card.cardId}><div className={`payment-card-visual ${index % 2 === 0 ? 'visa-card' : 'mastercard-card'}`}><div className="payment-card-top"><span className="chip-icon">▤</span><strong>{index % 2 === 0 ? 'VISA' : 'Mastercard'}</strong></div><div className="payment-card-number">•••• •••• •••• {card.lastFourDigits}</div><div className="payment-card-bottom"><div><small>CARDHOLDER</small><span>{card.cardHolderName || profile?.customerName || 'Cardholder'}</span></div><div><small>EXPIRES</small><span>{formatExpiry(card.expirationDate)}</span></div></div></div><div className="saved-card-footer"><span>Ending in {card.lastFourDigits}</span><button className="delete-card-link" onClick={() => deleteCard(card.cardId)} disabled={loading}>♜ &nbsp;Delete</button></div></article>)}</div>}
+      {showAddCard && <section className="profile-section add-card-panel"><div className="add-card-heading"><div><h2>Add a new payment card</h2><p>Enter your card details to save it to your account.</p></div></div><form onSubmit={addCard}><div className="profile-form"><label>Card number<input inputMode="numeric" maxLength="16" autoComplete="cc-number" value={cardForm.cardNo} onChange={(e) => setCardForm({ ...cardForm, cardNo: e.target.value.replace(/\D/g, '').slice(0, 16) })} placeholder="0000 0000 0000 0000" required /></label><label>Cardholder name<input autoComplete="cc-name" value={cardForm.cardHolderName} onChange={(e) => setCardForm({ ...cardForm, cardHolderName: e.target.value })} placeholder="Name on card" required /></label><label>Expiration date<input type="month" autoComplete="cc-exp" value={cardForm.expirationDate} onChange={(e) => setCardForm({ ...cardForm, expirationDate: e.target.value })} required /></label></div><div className="profile-buttons"><button type="submit" disabled={loading}>{loading ? 'Saving...' : 'Save Card'}</button><button type="button" className="secondary-button" onClick={() => setShowAddCard(false)}>Cancel</button></div></form><p className="form-note">Only the last four digits are displayed after saving.</p></section>}
+      {cards.length === 0 ? <section className="empty-cards"><div className="empty-card-icon">▤</div><h2>No saved cards yet</h2><p>Add a payment card to make checkout faster and easier.</p><button className="add-card-button" onClick={() => setShowAddCard(true)}>Add Your First Card</button></section> : <div className="saved-cards-grid">{cards.map((card) => <article className="saved-card-shell" key={card.cardId}><div className="payment-card-visual"><div className="payment-card-top"><span className="chip-icon">▤</span><strong>Card</strong></div><div className="payment-card-number">•••• •••• •••• {card.lastFourDigits}</div><div className="payment-card-bottom"><div><small>CARDHOLDER</small><span>{card.cardHolderName || profile?.customerName || 'Cardholder'}</span></div><div><small>EXPIRES</small><span>{formatExpiry(card.expirationDate)}</span></div></div></div><div className="saved-card-footer"><span>Ending in {card.lastFourDigits}</span></div></article>)}</div>}
       <div className="card-security-note"><span>♙</span><div><strong>Your card details are protected</strong><p>Saved cards show only the last four digits. Full card numbers are never displayed here.</p></div></div>
     </div>
   }
@@ -532,7 +495,7 @@ function CustomerApp({ onExit }) {
     return <div className="profile-page">{heading('Shopping Cart', 'Your active cart and its items are loaded from the database.')}
       {!cartId && <section className="profile-section"><h2>No active cart</h2><p>Create a cart using your current active delivery address.</p><button onClick={() => runAction(async () => { await apiRequest(`/api/customers/${customerId}/cart`, { method: 'POST' }); await loadCart() }, 'Cart created successfully.')} disabled={loading}>Create Cart</button></section>}
       <section className="profile-section"><h2>Add an existing product</h2><form onSubmit={addProductToCart}><div className="profile-form"><label>Product<select value={productForm.productId} onChange={(e) => setProductForm({ ...productForm, productId: e.target.value })} required><option value="">Select a product</option>{catalogProducts.filter(product => !activeAddress || Number(product.zoneId) === Number(activeAddress.zoneId)).map(product => <option key={product.productId} value={product.productId}>{product.productName} — {product.businessName} ({money(product.finalPrice)})</option>)}</select></label><label>Quantity (1–10)<input type="number" min="1" max="10" value={productForm.quantity} onChange={(e) => setProductForm({ ...productForm, quantity: Number(e.target.value) })} required /></label><label>Notes (optional)<input value={productForm.notes} onChange={(e) => setProductForm({ ...productForm, notes: e.target.value })} placeholder="Special instructions" /></label></div><div className="profile-buttons"><button type="submit" disabled={loading}>Add to Cart</button></div></form><p className="form-note">Only available products from active businesses are shown. The database checks delivery-zone compatibility when adding them.</p></section>
-      <section className="profile-section"><h2>Your items ({itemCount})</h2>{cartItems.length === 0 ? <p>Your active cart is empty.</p> : <div className="addresses-list">{cartItems.map((item) => <div className="saved-address cart-row" key={item.productId}><div><h3>{item.productName}</h3><p>{item.businessName} · Product #{item.productId}</p><div className="quantity-control"><button type="button" className="secondary-button" onClick={() => updateQuantity(item.productId, item.quantity - 1)} disabled={loading || item.quantity <= 1}>−</button><span>Quantity: {item.quantity}</span><button type="button" className="secondary-button" onClick={() => updateQuantity(item.productId, item.quantity + 1)} disabled={loading || item.quantity >= 10}>+</button></div>{item.notes ? <p>Notes: {item.notes}</p> : null}<strong>{money(item.unitPrice)} each</strong>{item.isAvailable === false && <p className="error-text">Currently unavailable</p>}</div><strong>{money(item.lineTotal)}</strong><button className="delete-button" onClick={() => removeCartItem(item.productId)} disabled={loading}>Remove</button></div>)}</div>}<div className="totals"><h3>Subtotal <strong>{money(subtotal)}</strong></h3></div><p className="form-note">Delivery fees and final order totals are calculated by Checkout_Cart in the database.</p><button disabled={!cartItems.length} onClick={() => setActivePage('Checkout')}>Proceed to Checkout</button></section>
+      <section className="profile-section"><h2>Your items ({itemCount})</h2><p className="form-note">To change a quantity, remove the item and add it again with the quantity you want.</p>{cartItems.length === 0 ? <p>Your active cart is empty.</p> : <div className="addresses-list">{cartItems.map((item) => <div className="saved-address cart-row" key={item.productId}><div><h3>{item.productName}</h3><p>{item.businessName}</p><p>Quantity: {item.quantity}</p>{item.notes ? <p>Notes: {item.notes}</p> : null}<strong>{money(item.unitPrice)} each</strong>{item.isAvailable === false && <p className="error-text">Currently unavailable</p>}</div><strong>{money(item.lineTotal)}</strong><button className="delete-button" onClick={() => removeCartItem(item.productId)} disabled={loading}>Remove</button></div>)}</div>}<div className="totals"><h3>Subtotal <strong>{money(subtotal)}</strong></h3></div><p className="form-note">Delivery fees and final order totals are calculated by Checkout_Cart in the database.</p><button disabled={!cartItems.length} onClick={() => setActivePage('Checkout')}>Proceed to Checkout</button></section>
     </div>
   }
 
@@ -645,10 +608,10 @@ function CustomerApp({ onExit }) {
     <aside className="sidebar">
       <div className="logo"><h2>LocalLoop</h2><span>YOUR NEIGHBORHOOD, DELIVERED</span></div>
       <nav>{navItems.map(([icon, title]) => <button type="button" key={title} className={activePage === title ? 'active' : ''} onClick={() => setActivePage(title)}><span className="nav-icon">{icon}</span><span>{title}</span></button>)}</nav>
-      <div className="help"><strong>Customer account</strong><p>Current customer ID: {customerId}</p>{customerId > 0 && <button type="button" className="secondary-button" onClick={logout}>Logout</button>}<p>Data comes from your backend.</p></div>
+      <div className="help"><strong>Customer account</strong>{customerId > 0 && <button type="button" className="secondary-button" onClick={logout}>Logout</button>}</div>
     </aside>
     <div className="main">
-      <header className="header"><span>Customer account</span><div><span className="status">{profile?.accountStatus || 'Connecting'}</span><strong>{profile?.customerName || `Customer #${customerId}`}</strong></div></header>
+      <header className="header"><span>Customer account</span><div><span className="status">{profile?.accountStatus || 'Connecting'}</span><strong>{profile?.customerName || 'Customer'}</strong></div></header>
       <main className="content">
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
         {error && <div className="error-message"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss">×</button></div>}

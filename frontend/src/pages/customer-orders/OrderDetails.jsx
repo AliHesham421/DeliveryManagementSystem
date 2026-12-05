@@ -138,28 +138,26 @@ export default function OrderDetails({ customerId, orderId, showNotice, onError,
     loadOrder()
   }
 
-    async function handleReorder(event) {
-        event.preventDefault()
-        if (reorderAddress === '') {
-            onError(new Error('Choose the address you want this order delivered to.'))
-            return
-        }
-
-        const address = addresses.find(a => String(a.addressId) === reorderAddress)
-        const sure = window.confirm(
-            `Order #${data.order.order_id} again to "${address ? address.description : 'this address'}"?\n\n`
-            + 'The products you can still order will be copied into a new cart, '
-            + 'and this address will become your active address.',
-        )
-        if (!sure) return
-
-        try {
-            const reply = await post(`/api/customers/${customerId}/orders/${orderId}/reorder`, { addressId: Number(reorderAddress) })
-            showNotice(reply.message)
-        } catch (error) {
-            onError(error)
-        }
+  async function handleReorder(event) {
+    event.preventDefault()
+    const address = addresses.find(item => String(item.addressId) === reorderAddress)
+    if (!address) {
+      onError(new Error('Choose the address you want this order delivered to.'))
+      return
     }
+    const confirmed = window.confirm(
+      `Reorder #${data.order.order_id} to "${address.description}"?\n\n`
+      + 'This will make it your active delivery address and create a new cart with the available items. '
+      + 'You can review the cart before checking out.',
+    )
+    if (!confirmed) return
+    try {
+      const reply = await post(`/api/customers/${customerId}/orders/${orderId}/reorder`, { addressId: address.addressId })
+      showNotice(reply.message)
+    } catch (error) {
+      onError(error)
+    }
+  }
 
   async function sendFeedback(suborderId, feedback) {
     try {
