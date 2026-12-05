@@ -60,12 +60,12 @@ public class AdminReportsController {
 
         if (result == -1) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid zone information"));
+                    .body(Map.of("message", "Enter a zone name and a delivery fee of zero or more."));
         }
 
         if (result == -2) {
             return ResponseEntity.status(409)
-                    .body(Map.of("message", "Zone already exists"));
+                    .body(Map.of("message", "A zone with this name already exists. Choose a different name."));
         }
 
         if (result == -3) {
@@ -101,7 +101,7 @@ public class AdminReportsController {
 
         if (result == -1) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid fee or zone"));
+                    .body(Map.of("message", "Choose an existing zone and enter a delivery fee of zero or more."));
         }
 
         if (result == -3) {

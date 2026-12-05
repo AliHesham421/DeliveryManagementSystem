@@ -124,7 +124,16 @@ public class AdminGovernanceService {
         int result = repository.call(procedure, args);
         switch (result) {
             case 0 -> {}
-            case -1 -> throw new ResponseStatusException(BAD_REQUEST, "Check the form values and refresh the available choices.");
+            case -1 -> throw new ResponseStatusException(BAD_REQUEST, switch (procedure) {
+                case APPROVE, REJECT -> "This business could not be found. Refresh pending approvals and choose a listed business.";
+                case SUSPEND -> "Choose an existing active business and enter a suspension reason.";
+                case REINSTATE -> "This business could not be found. Refresh the suspended businesses and choose one from the list.";
+                case CREATE_ADMIN -> "Check the account details. Choose an existing zone for a Zone Admin and leave it blank for a Super Admin.";
+                case ASSIGN -> "Choose an existing Zone Admin and delivery zone, then save the assignment again.";
+                case ISSUE -> "Choose an existing customer. Enter a positive discount and an expiry date of today or later. Percentage discounts must be 1–100%.";
+                case BLACKLIST -> "Choose an existing customer and enter a reason for blacklisting them.";
+                case LIFT -> "This blacklist entry could not be found. Refresh the list before trying again.";
+            });
             case -2 -> throw new ResponseStatusException(CONFLICT, procedure == ISSUE
                     ? "This voucher code already exists. Choose another code." : "That username or email is taken. Enter a different one.");
             case -3 -> throw new ResponseStatusException(FORBIDDEN, switch (procedure) {
@@ -132,7 +141,14 @@ public class AdminGovernanceService {
                 case ISSUE -> "The customer cannot receive vouchers. Choose an eligible customer.";
                 default -> "Your account cannot manage this record. Choose one within your permissions.";
             });
-            case -4 -> throw new ResponseStatusException(CONFLICT, "The record is no longer in the required state. Refresh the list.");
+            case -4 -> throw new ResponseStatusException(CONFLICT, switch (procedure) {
+                case APPROVE, REJECT -> "This registration is no longer pending. Refresh the approval queue.";
+                case SUSPEND -> "Only active businesses can be suspended. Refresh the business list.";
+                case REINSTATE -> "Only suspended businesses can be reinstated. Refresh the business list.";
+                case BLACKLIST -> "This customer is already blacklisted. Refresh the blacklist.";
+                case LIFT -> "This blacklist entry has already been removed. Refresh the blacklist.";
+                default -> "This action is unavailable in the current state. Refresh the page before retrying.";
+            });
             default -> throw new ResponseStatusException(INTERNAL_SERVER_ERROR, "The change could not be saved. Refresh and try again.");
         }
     }

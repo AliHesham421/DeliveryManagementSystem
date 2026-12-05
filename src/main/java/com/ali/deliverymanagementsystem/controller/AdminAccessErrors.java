@@ -13,7 +13,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.Map;
 
 @RestControllerAdvice(assignableTypes = {
-        AdminGovernanceController.class, RoleAccessController.class, CustomerController.class, AdminReportsController.class
+        AdminGovernanceController.class, RoleAccessController.class, CustomerController.class,
+        CustomerOrdersController.class, AdminReportsController.class
 })
 public class AdminAccessErrors {
     @ExceptionHandler(ResponseStatusException.class)

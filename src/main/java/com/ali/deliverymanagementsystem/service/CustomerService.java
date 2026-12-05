@@ -37,25 +37,12 @@ public class CustomerService {
         return customerRepository.getCustomerAccount(customerId);
     }
 
-    @Transactional
-    public int updateCustomerProfile(Integer customerId, UpdateCustomerProfileDTO request) {
-        return customerRepository.updateCustomerProfile(customerId, request);
-    }
-
     public List<ZoneDTO> getZones() {
         return customerRepository.getZones();
     }
 
     public List<CatalogProductDTO> getCatalogProducts() {
         return customerRepository.getCatalogProducts();
-    }
-
-    public int deleteCard(Integer customerId, Integer cardId) {
-        return customerRepository.deleteCard(customerId, cardId);
-    }
-
-    public int updateCartQuantity(Integer customerId, Integer cartId, Integer productId, Integer quantity) {
-        return customerRepository.updateCartQuantity(customerId, cartId, productId, quantity);
     }
 
     @Transactional

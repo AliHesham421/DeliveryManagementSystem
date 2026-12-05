@@ -140,12 +140,14 @@ export default function OrderDetails({ customerId, orderId, showNotice, onError,
 
   async function handleReorder(event) {
     event.preventDefault()
-    if (reorderAddress === '') {
+    const address = addresses.find(item => String(item.addressId) === reorderAddress)
+    if (!address) {
       onError(new Error('Choose the address you want this order delivered to.'))
       return
     }
+    if (!window.confirm(`Reorder to "${address.description}"? This will make it your active delivery address and create a new cart with the available items. You can review the cart before checking out.`)) return
     try {
-      const reply = await post(`/api/customers/${customerId}/orders/${orderId}/reorder`, { addressId: Number(reorderAddress) })
+      const reply = await post(`/api/customers/${customerId}/orders/${orderId}/reorder`, { addressId: address.addressId })
       showNotice(reply.message)
     } catch (error) {
       onError(error)

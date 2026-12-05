@@ -105,6 +105,15 @@ class AdminGovernanceControllerTest {
     }
 
     @Test
+    void invalidZoneAssignmentNamesTheChoicesToCheck() throws Exception {
+        when(repository.call(Procedure.ASSIGN, 5, 8, 1)).thenReturn(-1);
+        mvc.perform(put(ROOT + "/admins/5/zone").session(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"zoneId\":8}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Choose an existing Zone Admin and delivery zone, then save the assignment again."));
+    }
+
+    @Test
     void createsBothRolesWithTypedFieldsAndChecksRoleZoneCombination() throws Exception {
         String account = """
                 {"firstName":"Ada","lastName":"Kamel","username":"ada","password":"Example123","email":"ada@example.test",
