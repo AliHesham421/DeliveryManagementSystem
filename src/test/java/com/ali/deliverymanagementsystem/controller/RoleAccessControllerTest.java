@@ -37,7 +37,7 @@ class RoleAccessControllerTest {
     @Test
     void adminLoginSetsOnlyAdminSession() {
         when(service.authenticateAdmin("admin", "password"))
-                .thenReturn(new AdminIdentity(1, "Demo Admin", "Super Admin"));
+                .thenReturn(new AdminIdentity(1, "Demo Admin", "Super Admin", null, null));
         request.getSession().setAttribute("customerId", 3);
         var response = controller.adminLogin(new Credentials("admin", "password"), request);
         assertEquals(200, response.getStatusCode().value());
@@ -62,7 +62,7 @@ class RoleAccessControllerTest {
     @Test
     void zoneAdminCannotAccessPlatformReports() {
         request.getSession().setAttribute("adminId", 2);
-        when(service.findActiveAdmin(2)).thenReturn(new AdminIdentity(2, "Zone Admin", "Zone Admin"));
+        when(service.findActiveAdmin(2)).thenReturn(new AdminIdentity(2, "Zone Admin", "Zone Admin", 3, "Downtown"));
         var body = controller.session(request).getBody();
         assertEquals("ADMIN", body.get("accountType"));
         assertEquals(false, body.get("canAccessReports"));

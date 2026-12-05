@@ -8,6 +8,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -36,7 +37,7 @@ public class RoleAccessController {
             @RequestBody Credentials credentials, HttpServletRequest request) {
         if (!valid(credentials)) return failure(400, "Enter a username and password of up to 30 characters.");
         AdminIdentity admin = service.authenticateAdmin(credentials.username(), credentials.password());
-        if (admin == null) return failure(401, "Invalid admin credentials.");
+        if (admin == null) return failure(401, "Wrong username or password.");
         newSession(request).setAttribute("adminId", admin.adminId());
         return ok(adminInfo(admin));
     }
@@ -84,10 +85,13 @@ public class RoleAccessController {
     }
 
     private Map<String, Object> adminInfo(AdminIdentity admin) {
-        return Map.of("success", true, "authenticated", true,
+        var info = new HashMap<String, Object>(Map.of("success", true, "authenticated", true,
                 "accountType", "ADMIN", "adminId", admin.adminId(),
                 "adminName", admin.adminName(), "adminRole", admin.role(),
-                "canAccessReports", admin.canAccessReports());
+                "canAccessReports", admin.canAccessReports()));
+        info.put("zoneId", admin.zoneId());
+        info.put("zoneName", admin.zoneName());
+        return info;
     }
 
     private ResponseEntity<Map<String, Object>> ok(Map<String, Object> body) {

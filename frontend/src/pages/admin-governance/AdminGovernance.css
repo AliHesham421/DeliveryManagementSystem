@@ -1,0 +1,23 @@
+.gov-shell { color: #172f43; min-height: 80vh; background: #f5f8fa; }
+.gov-nav { display: flex; flex-wrap: wrap; gap: .4rem; padding: .7rem max(4vw, 1rem); background: white; border-bottom: 1px solid #d4dfe5; }
+.gov-nav button, .gov-page button, .gov-warning button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #c5d6d0; background: white; color: #135940; padding: .5rem .85rem; border-radius: .45rem; }
+.gov-nav button[aria-current], .gov-page form button[type="submit"], .gov-page form button:not([type]) { color: white; background: #126341; }
+.gov-shell button:disabled { opacity: .6; cursor: wait; }
+.gov-home, .gov-page { width: min(1160px, 94%); margin: 0 auto; padding: 1.5rem 0; }
+.gov-page header, .gov-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.gov-page header { justify-content: space-between; }
+.gov-page h1, .gov-home h1 { margin: .25rem 0 .75rem; font-size: clamp(1.5rem, 3vw, 2rem); }
+.gov-page h2 { margin: 0 0 1rem; font-size: 1.18rem; }
+.gov-page form, .gov-scroll, .gov-empty { margin: 1rem 0; padding: 1rem; background: white; border: 1px solid #d4dfe5; border-radius: .7rem; }
+.gov-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .85rem; margin: .8rem 0; }
+.gov-page label { display: grid; align-content: start; gap: .4rem; font-weight: 600; }
+.gov-page input, .gov-page select { box-sizing: border-box; width: 100%; min-width: 0; padding: .55rem; font: inherit; color: #172f43; border: 1px solid #aebec7; border-radius: .35rem; background: white; }
+.gov-page form > .gov-actions { margin-top: .75rem; }
+.gov-scroll { overflow-x: auto; }
+.gov-page table { width: 100%; border-collapse: collapse; }
+.gov-page th, .gov-page td { text-align: left; padding: .65rem; border-bottom: 1px solid #e1e7e9; vertical-align: middle; }
+.gov-page th { color: #385766; }
+.gov-success, .gov-error, .gov-warning { padding: .75rem 1rem; border-radius: .4rem; }
+.gov-success { background: #dff4e8; color: #155538; }
+.gov-error, .gov-warning { background: #fff0e7; color: #783615; }
+.gov-shell :focus-visible { outline: 3px solid #19719a; outline-offset: 2px; }
