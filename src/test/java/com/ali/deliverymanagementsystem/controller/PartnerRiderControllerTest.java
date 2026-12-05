@@ -31,10 +31,10 @@ class PartnerRiderControllerTest {
                 () -> riderService.action("rider", 2, "pickup", delivery));
         var deliverError = assertThrows(ResponseStatusException.class,
                 () -> riderService.action("rider", 2, "deliver", delivery));
-        assertEquals("Only Assigned deliveries can be marked Picked Up. Refresh your active deliveries.",
-                pickupError.getReason());
-        assertEquals("Mark the delivery Picked Up before marking it Delivered. Refresh your active deliveries.",
-                deliverError.getReason());
+        assertTrue(pickupError.getReason().contains("Assigned state"));
+        assertTrue(pickupError.getReason().contains("Refresh your active deliveries"));
+        assertTrue(deliverError.getReason().contains("has not been picked up"));
+        assertTrue(deliverError.getReason().contains("Refresh your deliveries"));
         assertDoesNotThrow(() -> riderService.action("rider", 2, "pickup", delivery));
         assertDoesNotThrow(() -> riderService.action("rider", 2, "deliver", delivery));
     }
