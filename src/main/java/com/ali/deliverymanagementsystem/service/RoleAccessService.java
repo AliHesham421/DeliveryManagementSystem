@@ -13,6 +13,10 @@ public class RoleAccessService {
 
     public record AdminIdentity(int adminId, String adminName, String role, Integer zoneId, String zoneName) {
         public boolean canAccessReports() {
+            return canManageZones() || "Zone Admin".equals(role);
+        }
+
+        public boolean canManageZones() {
             return "Super Admin".equals(role);
         }
     }

@@ -1,7 +1,9 @@
 package com.ali.deliverymanagementsystem.controller;
 
 import com.ali.deliverymanagementsystem.dto.*;
+import com.ali.deliverymanagementsystem.config.AccountSession;
 import com.ali.deliverymanagementsystem.service.CustomerService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +32,8 @@ public class CustomerController {
                 || request.getLastName() == null || request.getLastName().isBlank() || request.getLastName().length() > 30
                 || request.getUsername() == null || request.getUsername().isBlank() || request.getUsername().length() > 30
                 || request.getPassword() == null || request.getPassword().isBlank() || request.getPassword().length() > 30
-                || request.getEmail() == null || request.getEmail().length() > 100
+                || request.getEmail() == null || request.getEmail().length() > 100 || !request.getEmail().matches("[^\\s@]+@[^\\s@]+")
+                || request.getDob() != null && request.getDob().isAfter(LocalDate.now())
                 || request.getPhone() == null || !request.getPhone().matches("\\d{11}")) {
             return ResponseEntity.badRequest().body(Map.of("success", false,
                     "message", "Check the required fields, maximum field lengths and 11-digit phone number."));
@@ -400,6 +403,11 @@ public class CustomerController {
         ));
     }
 
+    @GetMapping("/cart/{cartId}/checkout/quote")
+    public CheckoutQuote checkoutQuote(@PathVariable int cartId, @RequestParam(required = false) Integer voucherId) {
+        return customerService.getCheckoutQuote(cartId, voucherId);
+    }
+
     @PostMapping("/cart/{cartId}/checkout")
     public ResponseEntity<Map<String, Object>> checkoutCart(
             @PathVariable Integer cartId,
@@ -440,13 +448,13 @@ public class CustomerController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> loginCustomer(
-            @RequestBody CustomerLoginDTO request, HttpSession session) {
+            @RequestBody CustomerLoginDTO request, HttpServletRequest servletRequest) {
 
         int result = customerService.loginCustomer(request);
 
         if (result == 1) {
             Integer customerId = customerService.getCustomerIdByUsername(request.getUsername());
-            session.setAttribute("customerId", customerId);
+            AccountSession.renew(servletRequest).setAttribute("customerId", customerId);
             return ResponseEntity.ok(Map.of(
                     "success", true,
                     "message", "Login successful.",

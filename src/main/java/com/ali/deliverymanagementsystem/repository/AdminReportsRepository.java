@@ -13,6 +13,7 @@ import com.ali.deliverymanagementsystem.dto.FinancialReconciliationDTO;
 import com.ali.deliverymanagementsystem.dto.ZonePerformanceDTO;
 import com.ali.deliverymanagementsystem.dto.BusinessesPerZoneDTO;
 import com.ali.deliverymanagementsystem.dto.ZoneOrderReportDTO;
+import com.ali.deliverymanagementsystem.dto.ZoneComparisonRow;
 
 import java.time.LocalDate;
 import java.sql.Date;
@@ -145,6 +146,14 @@ public class AdminReportsRepository {
             return report;
         });
     }
+    public List<ZoneComparisonRow> getZoneComparison(LocalDate fromDate, LocalDate toDate) {
+        String sql = "SELECT * FROM dbo.h_ZoneComparison(?, ?) ORDER BY zone_name, zone_id";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new ZoneComparisonRow(rs.getInt("zone_id"),
+                rs.getString("zone_name"), rs.getInt("active_businesses"), rs.getInt("businesses_with_orders"),
+                rs.getInt("number_of_orders"), rs.getInt("delivery_count"), rs.getBigDecimal("avg_tracking_time"),
+                rs.getBigDecimal("platform_commission")), Date.valueOf(fromDate), Date.valueOf(toDate));
+    }
+
     public List<ZonePerformanceDTO> getZonePerformance() {
 
         String sql = "SELECT * FROM dbo.ZoneDeliveryPerformance";

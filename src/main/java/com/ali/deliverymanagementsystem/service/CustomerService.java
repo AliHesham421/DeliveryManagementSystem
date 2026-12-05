@@ -4,6 +4,9 @@ import com.ali.deliverymanagementsystem.dto.*;
 import com.ali.deliverymanagementsystem.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.CONFLICT;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -142,8 +145,22 @@ public class CustomerService {
                 customerId, request.getVoucherId(), request.getOrderSubtotal());
     }
 
-    public int checkoutCart(Integer cartId, CheckoutDTO request) {
+    public CheckoutQuote getCheckoutQuote(int cartId, Integer voucherId) {
+        var quote = customerRepository.getCheckoutQuote(cartId, voucherId);
+        if (quote == null) {
+            throw new ResponseStatusException(CONFLICT,
+                    "The cart or voucher is no longer available. Review your cart, delivery address and voucher.");
+        }
+        return quote;
+    }
 
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public int checkoutCart(Integer cartId, CheckoutDTO request) {
+        var quote = getCheckoutQuote(cartId, request.getVoucherId());
+        if (request.getExpectedTotal() == null || quote.total().compareTo(request.getExpectedTotal()) != 0) {
+            throw new ResponseStatusException(CONFLICT,
+                    "The checkout total needs confirmation. Review the current amount before placing the order.");
+        }
         return customerRepository.checkoutCart(cartId, request);
     }
 
@@ -157,7 +174,7 @@ public class CustomerService {
                 request.getPassword(),
                 request.getEmail(),
                 request.getPhone(),
-                Date.valueOf(request.getDob())
+                request.getDob() == null ? null : Date.valueOf(request.getDob())
         );
     }
 }

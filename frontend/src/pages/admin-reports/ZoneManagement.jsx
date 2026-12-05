@@ -5,7 +5,7 @@ import {
     updateZoneFee
 } from './adminReportsApi'
 
-export default function ZoneManagement() {
+export default function ZoneManagement({ canManageZones }) {
 
     const [zones, setZones] = useState([])
     const [zoneName, setZoneName] = useState('')
@@ -146,7 +146,7 @@ export default function ZoneManagement() {
 
                 <>
 
-                    <div className="admin-table-container">
+                    {canManageZones && <div className="admin-table-container">
 
                         <h2>Create Delivery Zone</h2>
 
@@ -195,7 +195,7 @@ export default function ZoneManagement() {
 
                         </form>
 
-                    </div>
+                    </div>}
 
                     <div className="admin-table-container">
 
@@ -208,7 +208,7 @@ export default function ZoneManagement() {
                                 <th>Zone ID</th>
                                 <th>Zone Name</th>
                                 <th>Delivery Fee</th>
-                                <th>Actions</th>
+                                {canManageZones && <th>Actions</th>}
                             </tr>
                             </thead>
 
@@ -246,7 +246,7 @@ export default function ZoneManagement() {
 
                                     </td>
 
-                                    <td>
+                                    {canManageZones && <td>
 
                                         {editingId === zone.zoneId ? (
 
@@ -288,7 +288,7 @@ export default function ZoneManagement() {
 
                                         )}
 
-                                    </td>
+                                    </td>}
 
                                 </tr>
 

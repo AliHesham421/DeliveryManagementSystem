@@ -32,8 +32,12 @@ export default function RegisterPage({ onGoToLogin }) {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, middleName: form.middleName.trim() || null }),
+        body: JSON.stringify({ ...form, middleName: form.middleName.trim() || null, dob: form.dob || null }),
       })
+      if (response.status >= 500) {
+        setError('Registration is temporarily unavailable. Try again in a moment.')
+        return
+      }
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.success) {
         const messages = {
@@ -45,7 +49,7 @@ export default function RegisterPage({ onGoToLogin }) {
       sessionStorage.setItem('localLoopRegistrationSuccess', 'Your account was created. You can now sign in.')
       onGoToLogin()
     } catch (err) {
-      setError(err.message)
+      setError(err instanceof TypeError ? 'Could not reach LocalLoop. Check your connection and try again.' : err.message)
     } finally {
       setLoading(false)
     }

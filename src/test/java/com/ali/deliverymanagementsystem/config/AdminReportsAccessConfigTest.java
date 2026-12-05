@@ -21,6 +21,7 @@ class AdminReportsAccessConfigTest {
         service = mock(RoleAccessService.class);
         interceptor = new AdminReportsAccessConfig.ReportsInterceptor(service);
         request = new MockHttpServletRequest();
+        request.setMethod("GET");
         response = new MockHttpServletResponse();
     }
 
@@ -38,7 +39,15 @@ class AdminReportsAccessConfigTest {
     }
 
     @Test
-    void zoneAdminDeniedGlobalReports() throws Exception {
+    void zoneAdminCanReadReports() throws Exception {
+        request.getSession().setAttribute("adminId", 2);
+        when(service.findActiveAdmin(2)).thenReturn(new AdminIdentity(2, "Zone Admin", "Zone Admin", 3, "Downtown"));
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
+    void zoneAdminCannotChangeDeliveryZones() throws Exception {
+        request.setMethod("PUT");
         request.getSession().setAttribute("adminId", 2);
         when(service.findActiveAdmin(2)).thenReturn(new AdminIdentity(2, "Zone Admin", "Zone Admin", 3, "Downtown"));
         assertFalse(interceptor.preHandle(request, response, new Object()));
@@ -54,6 +63,7 @@ class AdminReportsAccessConfigTest {
 
     @Test
     void activeSuperAdminAllowed() throws Exception {
+        request.setMethod("POST");
         request.getSession().setAttribute("adminId", 1);
         when(service.findActiveAdmin(1)).thenReturn(new AdminIdentity(1, "Admin", "Super Admin", null, null));
         assertTrue(interceptor.preHandle(request, response, new Object()));

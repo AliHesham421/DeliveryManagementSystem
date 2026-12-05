@@ -51,7 +51,7 @@ export default function AdminGovernanceArea({ account }) {
             {page === 'Vouchers' && <Vouchers />}
             {page === 'Blacklist' && <Blacklist />}
             {page === 'Admin accounts' && superAdmin && <AdminAccounts />}
-            {page === 'Reports' && account.canAccessReports && <AdminReportsArea initialPage={report} />}
+            {page === 'Reports' && account.canAccessReports && <AdminReportsArea initialPage={report} canManageZones={superAdmin} />}
         </main>
     </div>
 }

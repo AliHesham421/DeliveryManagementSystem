@@ -3,12 +3,14 @@ package com.ali.deliverymanagementsystem.repository;
 import com.ali.deliverymanagementsystem.dto.*;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Date;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -352,6 +354,24 @@ public class CustomerRepository {
             ) THEN dbo.Calculate_Voucher_Discount(?, ?) ELSE CAST(-1 AS DECIMAL(10,2)) END
             """;
         return jdbcTemplate.queryForObject(sql, BigDecimal.class, voucherId, customerId, voucherId, orderSubtotal);
+    }
+
+    public CheckoutQuote getCheckoutQuote(int cartId, Integer voucherId) {
+        String sql = "SELECT * FROM dbo.h_CheckoutQuote(?, ?) ORDER BY business_name, business_id";
+        return jdbcTemplate.query(sql, rs -> {
+            if (!rs.next()) return null;
+            BigDecimal subtotal = rs.getBigDecimal("subtotal");
+            BigDecimal fees = rs.getBigDecimal("total_fees");
+            BigDecimal discount = rs.getBigDecimal("voucher_discount");
+            BigDecimal total = rs.getBigDecimal("total");
+            var businesses = new ArrayList<CheckoutQuote.BusinessCharge>();
+            do {
+                businesses.add(new CheckoutQuote.BusinessCharge(rs.getInt("business_id"),
+                        rs.getString("business_name"), rs.getBigDecimal("business_subtotal"),
+                        rs.getBigDecimal("delivery_fee")));
+            } while (rs.next());
+            return new CheckoutQuote(businesses, subtotal, fees, discount, total);
+        }, cartId, new SqlParameterValue(Types.INTEGER, voucherId));
     }
 
     public int checkoutCart(Integer cartId, CheckoutDTO request) {

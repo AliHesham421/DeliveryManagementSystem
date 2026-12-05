@@ -133,6 +133,20 @@ public class AdminReportsController {
         return ResponseEntity.ok(
                 service.getFinancialReconciliation());
     }
+    @GetMapping("/zones/comparison")
+    public ResponseEntity<?> getZoneComparison(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            HttpSession session) {
+        if (session.getAttribute("adminId") == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "Login required"));
+        }
+        if (fromDate.isAfter(toDate)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Start date must be on or before the end date."));
+        }
+        return ResponseEntity.ok(service.getZoneComparison(fromDate, toDate));
+    }
+
     @GetMapping("/zones/performance")
     public ResponseEntity<?> getZonePerformance(HttpSession session) {
 

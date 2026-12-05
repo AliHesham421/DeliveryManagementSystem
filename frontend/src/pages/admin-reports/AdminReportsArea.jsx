@@ -9,7 +9,7 @@ import RiderReports from './RiderReports.jsx'
 import ProductReports from './ProductReports.jsx'
 import BusinessReports from './BusinessReports.jsx'
 
-export default function AdminReportsArea({ initialPage = 'Dashboard' }) {
+export default function AdminReportsArea({ initialPage = 'Dashboard', canManageZones = false }) {
 
     const [activePage, setActivePage] = useState(initialPage)
 
@@ -35,7 +35,7 @@ export default function AdminReportsArea({ initialPage = 'Dashboard' }) {
                 return <FinancialReconciliation />
 
             case 'Zone Management':
-                return <ZoneManagement />
+                return <ZoneManagement canManageZones={canManageZones} />
 
             case 'Zone Comparison':
                 return <ZoneComparison />

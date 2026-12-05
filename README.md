@@ -16,9 +16,23 @@ This repository contains the Spring Boot backend and React customer interface fo
 
 ## Admin portal
 
-Choose Admin on the sign-in screen. The home page shows your name and role, plus your assigned zone for Zone Admin accounts. Use the portal menu for pending approvals, business profiles, vouchers and the blacklist. Super Admins also have access to admin accounts, zone assignment and platform reports.
+Choose Admin sign-in on the start page. The home page shows your name and role, plus your assigned zone for Zone Admin accounts. Use the portal menu for pending approvals, business profiles, vouchers, the blacklist and reports. Super Admins can also manage admin accounts, assign zones and change delivery zones and fees.
 
-The portal uses the governance procedures and helper views in `database-reference/MS3_Database_Solution.sql`. For a fresh setup, run that script and the matching course seed. If the database is named `LocalDeliveryMarketplace_Team_00`, set `SPRING_DATASOURCE_URL` in your IntelliJ run configuration to the connection string for that database.
+## Initialize SQL Server
+
+Start a local SQL Server instance that accepts connections on port 1433. Use an account authorized to create a development database. From the project root, pass the course-provided seed to the setup script:
+
+```powershell
+.\database-reference\Initialize-LocalLoop.ps1 -SeedFile 'C:\path\to\seed_data.sql'
+```
+
+For a separate demo database, use the repository's sample data and select a fresh name:
+
+```powershell
+.\database-reference\Initialize-LocalLoop.ps1 -UseDemoSeed -DatabaseName LocalDeliveryMarketplace_Demo
+```
+
+The script runs the supplied schema, seed and `database-reference/Team_125.sql` in that order against one catalog. Its default catalog is `LocalDeliveryMarketplace_Team_125`, which matches Spring Boot. For a different catalog or instance, set `SPRING_DATASOURCE_URL` in the run configuration. For an existing database created from the supplied MS3 schema, run `Team_125.sql` against that same catalog to install or update the project helpers.
 
 ## Run the backend
 
@@ -38,11 +52,6 @@ npm run dev
 ```
 
 Open the Vite URL printed in the terminal. Vite proxies `/api` requests to Spring Boot at `localhost:8080`.
-
-## Database scripts
-
-- `database-reference/MS3_Database_Solution.sql` is the team's schema/procedure/function reference. It creates `LocalDeliveryMarketplace_Team_00`; do not run it blindly against the Team_125 database.
-- `database-reference/LocalDeliveryMarketplace_Demo_Seed_Data.sql` is optional sample data for an already-created `LocalDeliveryMarketplace_Team_125` database. Review it and take a backup before executing.
 
 ## Important
 

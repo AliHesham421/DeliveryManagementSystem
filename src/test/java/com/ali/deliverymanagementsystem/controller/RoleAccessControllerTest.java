@@ -60,12 +60,12 @@ class RoleAccessControllerTest {
     }
 
     @Test
-    void zoneAdminCannotAccessPlatformReports() {
+    void zoneAdminCanAccessPlatformReports() {
         request.getSession().setAttribute("adminId", 2);
         when(service.findActiveAdmin(2)).thenReturn(new AdminIdentity(2, "Zone Admin", "Zone Admin", 3, "Downtown"));
         var body = controller.session(request).getBody();
         assertEquals("ADMIN", body.get("accountType"));
-        assertEquals(false, body.get("canAccessReports"));
+        assertEquals(true, body.get("canAccessReports"));
     }
 
     @Test

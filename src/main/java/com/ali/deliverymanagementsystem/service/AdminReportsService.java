@@ -12,6 +12,7 @@ import com.ali.deliverymanagementsystem.dto.FinancialReconciliationDTO;
 import com.ali.deliverymanagementsystem.dto.ZonePerformanceDTO;
 import com.ali.deliverymanagementsystem.dto.BusinessesPerZoneDTO;
 import com.ali.deliverymanagementsystem.dto.ZoneOrderReportDTO;
+import com.ali.deliverymanagementsystem.dto.ZoneComparisonRow;
 
 import java.time.LocalDate;
 import com.ali.deliverymanagementsystem.dto.DailyRevenueDTO;
@@ -76,6 +77,10 @@ public class AdminReportsService {
 
         return repository.getFinancialReconciliation();
     }
+    public List<ZoneComparisonRow> getZoneComparison(LocalDate fromDate, LocalDate toDate) {
+        return repository.getZoneComparison(fromDate, toDate);
+    }
+
     public List<ZonePerformanceDTO> getZonePerformance() {
 
         return repository.getZonePerformance();
