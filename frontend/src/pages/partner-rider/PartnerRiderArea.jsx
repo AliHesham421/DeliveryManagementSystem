@@ -22,7 +22,32 @@ function Fields({fields,values,setValues,zones=[]}) {return <div className="pr-f
 function Form({title,fields,initial={},zones,onSave,button='Save',busy,children}){const [values,setValues]=useState(initial);return <section className="profile-section"><h2>{title}</h2><form className="pr-form" onSubmit={e=>{e.preventDefault();onSave(values)}}><Fields fields={fields} values={values} setValues={setValues} zones={zones}/>{children?.(values,setValues)}<button type="submit" disabled={busy}>{button}</button></form></section>}
 function Table({rows=[],omit=[]}){if(!rows.length)return <p className="form-note">No records to display.</p>;const keys=Object.keys(rows[0]).filter(k=>!omit.includes(k));return <div className="pr-table-wrap"><table className="pr-table"><thead><tr>{keys.map(k=><th key={k}>{label(k)}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{keys.map(k=><td key={k}>{display(r[k],k)}</td>)}</tr>)}</tbody></table></div>}
 function Details({row,omit=[]}){return <div className="pr-details">{Object.entries(row||{}).filter(([k])=>!omit.includes(k)).map(([k,v])=><div key={k}><small>{label(k)}</small><strong>{display(v,k)}</strong></div>)}</div>}
-export function RoleStart({onChoose}){return <main className="auth-screen"><section className="auth-card auth-register-card"><Brand/><div className="auth-intro"><span className="auth-eyebrow">WELCOME TO LOCALLOOP</span><h1>Your neighborhood, delivered</h1><p>Choose how you want to use LocalLoop.</p></div><div className="pr-role-grid">{['customer','partner','rider'].map(role=><section key={role} className="profile-section"><h2>{label(role)}</h2><p>{({customer:'Shop and track your orders.',partner:'Manage your business and products.',rider:'Manage deliveries and earnings.'})[role]}</p><button className="auth-submit" onClick={()=>onChoose(role,'login')}>Login</button><button className="auth-secondary" onClick={()=>onChoose(role,'register')}>Register</button></section>)}</div></section></main>}
+export function RoleStart({ onChoose }) {
+  const descriptions = {
+    customer: 'Shop and track your orders.',
+    partner: 'Manage your business and products.',
+    rider: 'Manage deliveries and earnings.',
+  }
+  return <main className="auth-screen">
+    <section className="auth-card auth-register-card">
+      <Brand />
+      <div className="auth-intro">
+        <span className="auth-eyebrow">WELCOME TO LOCALLOOP</span>
+        <h1>Your neighborhood, delivered</h1>
+        <p>Choose how you want to use LocalLoop.</p>
+      </div>
+      <div className="pr-role-grid">
+        {Object.entries(descriptions).map(([role, description]) => <section key={role} className="profile-section">
+          <h2>{label(role)}</h2>
+          <p>{description}</p>
+          <button className="auth-submit" onClick={() => onChoose(role, 'login')}>Login</button>
+          <button className="auth-secondary" onClick={() => onChoose(role, 'register')}>Register</button>
+        </section>)}
+      </div>
+      <p className="auth-switch"><a href="/admin/reports">Admin sign-in</a></p>
+    </section>
+  </main>
+}
 function Brand(){return <div className="auth-brand"><span className="auth-brand-mark">L</span><div><strong>LocalLoop</strong><small>YOUR NEIGHBORHOOD, DELIVERED</small></div></div>}
 export default function PartnerRiderArea({role,mode,onMode,onExit}){
   const [signed,setSigned]=useState(false),[checking,setChecking]=useState(true),[page,setPage]=useState('Home'),[data,setData]=useState(null),[zones,setZones]=useState([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[edit,setEdit]=useState(null),[version,setVersion]=useState(0)
